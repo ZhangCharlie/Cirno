@@ -6,6 +6,7 @@ import io.github.adkimsm.cirno.framework.MethodHook;
 import io.github.adkimsm.cirno.hooks.android.binder.HansKernelUnfreezeHook;
 import io.github.adkimsm.cirno.hooks.android.honor.HonorFreezeDenyHook;
 import io.github.adkimsm.cirno.hooks.android.oplus.OplusFreezeDenyHook;
+import io.github.adkimsm.cirno.hooks.android.samsung.SamsungFreezeDenyHook;
 import io.github.adkimsm.cirno.hooks.android.xiaomi.GreezeManagerServiceHook;
 import io.github.adkimsm.cirno.hooks.android.xiaomi.MilletMonitorHook;
 import io.github.adkimsm.cirno.hooks.android.xiaomi.XiaomiFreezeDenyHook;
@@ -26,6 +27,7 @@ public class FreezeHookManager {
     private final MethodHook oplusFreezeDenyHook;
     private final VivoHooks vivoHooks;
     private final MethodHook honorFreezeDenyHook;
+    private final MethodHook samsungFreezeDenyHook;
 
     public FreezeHookManager(ClassLoader classLoader) {
         greezeHook = new GreezeManagerServiceHook(classLoader);
@@ -36,6 +38,7 @@ public class FreezeHookManager {
         oplusFreezeDenyHook = new OplusFreezeDenyHook(classLoader);
         vivoHooks = new VivoHooks(classLoader);
         honorFreezeDenyHook = new HonorFreezeDenyHook(classLoader);
+        samsungFreezeDenyHook = new SamsungFreezeDenyHook(classLoader);
     }
 
     public void start(ClassLoader classLoader) {
@@ -50,6 +53,7 @@ public class FreezeHookManager {
         oplusFreezeDenyHook.install();
         vivoHooks.install();
         honorFreezeDenyHook.install();
+        samsungFreezeDenyHook.install();
 
         StatusBinderHub.setSignal("available_millet", XiaomiHooks.isAvailable() ? "1" : "0");
         StatusBinderHub.setSignal("available_hans", hansHook.isHooked() ? "1" : "0");
