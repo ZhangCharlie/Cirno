@@ -142,6 +142,28 @@ fun MaterialSettingsPage(
                     ) {
                         holder.onBatteryOptimizationModeSelected(scope, it, batteryOptimizationUpdateFailedText)
                     }
+                    MaterialDropdownItem(
+                        icon = Icons.Rounded.Hub,
+                        title = hookTypeTitle,
+                        items = hookTypeItems,
+                        selectedIndex = hookTypeIndex.intValue,
+                    ) {
+                        holder.onHookTypeSelected(
+                            hookTypeItems,
+                            it,
+                            hookTypeIndex,
+                            hookTypeErrorText,
+                            hookTypeRestartText,
+                        )
+                    }
+                    MaterialSwitchItem(
+                        icon = Icons.Rounded.AcUnit,
+                        title = bootFreezeTitle,
+                        summary = bootFreezeSummary,
+                        checked = holder.bootFreeze,
+                    ) {
+                        holder.onBootFreezeChanged(it)
+                    }
                     MaterialSliderItem(
                         icon = Icons.Rounded.Timer,
                         title = freezeDelayTitle,
@@ -152,14 +174,6 @@ fun MaterialSettingsPage(
                         onValueChange = { holder.freezeDelay = it },
                         onValueFinished = { holder.commitFreezeDelay() },
                     )
-                    MaterialSwitchItem(
-                        icon = Icons.Rounded.AcUnit,
-                        title = bootFreezeTitle,
-                        summary = bootFreezeSummary,
-                        checked = holder.bootFreeze,
-                    ) {
-                        holder.onBootFreezeChanged(it)
-                    }
                     MaterialSliderItem(
                         icon = Icons.Rounded.Alarm,
                         title = pushWakeFreezeDelayTitle,
@@ -180,20 +194,6 @@ fun MaterialSettingsPage(
                         onValueChange = { holder.networkSpeedThreshold = snapSpeedThreshold(it) },
                         onValueFinished = { holder.commitNetworkSpeedThreshold() },
                     )
-                    MaterialDropdownItem(
-                        icon = Icons.Rounded.Hub,
-                        title = hookTypeTitle,
-                        items = hookTypeItems,
-                        selectedIndex = hookTypeIndex.intValue,
-                    ) {
-                        holder.onHookTypeSelected(
-                            hookTypeItems,
-                            it,
-                            hookTypeIndex,
-                            hookTypeErrorText,
-                            hookTypeRestartText,
-                        )
-                    }
                 }
             }
         }

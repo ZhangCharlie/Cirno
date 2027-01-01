@@ -168,9 +168,17 @@ class AppConfigStateHolder(
     val showExemptions: Boolean
         get() = isSystemApp == false || black
 
+    // 冻结选项显隐：系统应用黑名单开启（允许冻结）才显示；
+    // 用户应用白名单开启（不冻结）则全部隐藏。类型未判定时先不显示。
+    val showFreezeOptions: Boolean
+        get() = when (isSystemApp) {
+            true -> black
+            false -> !white
+            null -> false
+        }
+
     val showProcessControl: Boolean
-        get() = processListLoaded && !userWhitelist &&
-            isSystemApp != null && (isSystemApp == true) == black
+        get() = processListLoaded && showFreezeOptions
 
     suspend fun loadSystemApp(context: Context) {
         if (isSystemApp != null) return

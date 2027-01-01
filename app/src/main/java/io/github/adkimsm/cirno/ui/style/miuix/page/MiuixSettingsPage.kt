@@ -174,6 +174,28 @@ private fun MiuixSettingsContent(
                                 holder.onBatteryOptimizationModeSelected(scope, it, batteryOptimizationUpdateFailedText)
                             },
                         )
+                        val hookTypeItems = holder.hookTypeItems()
+                        val hookTypeIndex = rememberHookTypeIndex(holder, hookTypeItems)
+                        OverlayDropdownPreference(
+                            title = stringResource(R.string.hook_type),
+                            items = hookTypeItems,
+                            selectedIndex = hookTypeIndex.intValue,
+                            onSelectedIndexChange = {
+                                holder.onHookTypeSelected(
+                                    hookTypeItems,
+                                    it,
+                                    hookTypeIndex,
+                                    hookTypeErrorText,
+                                    hookTypeRestartText,
+                                )
+                            },
+                        )
+                        SwitchPreference(
+                            title = stringResource(R.string.boot_freeze),
+                            summary = stringResource(R.string.boot_freeze_summary),
+                            checked = holder.bootFreeze,
+                            onCheckedChange = { holder.onBootFreezeChanged(it) },
+                        )
                         Text(
                             text = stringResource(R.string.interval_freeze_delay) + " | " + holder.freezeDelay.toInt() + " s",
                             modifier = Modifier.padding(17.dp),
@@ -185,12 +207,6 @@ private fun MiuixSettingsContent(
                             valueRange = 1f..30f,
                             steps = 28,
                             modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp),
-                        )
-                        SwitchPreference(
-                            title = stringResource(R.string.boot_freeze),
-                            summary = stringResource(R.string.boot_freeze_summary),
-                            checked = holder.bootFreeze,
-                            onCheckedChange = { holder.onBootFreezeChanged(it) },
                         )
                         Text(
                             text = stringResource(R.string.push_wake_freeze_delay) + " | " + holder.pushWakeFreezeDelay.toInt() + " s",
@@ -215,22 +231,6 @@ private fun MiuixSettingsContent(
                             valueRange = NETWORK_SPEED_THRESHOLD_MIN.toFloat()..NETWORK_SPEED_THRESHOLD_MAX.toFloat(),
                             steps = 0,
                             modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp),
-                        )
-                        val hookTypeItems = holder.hookTypeItems()
-                        val hookTypeIndex = rememberHookTypeIndex(holder, hookTypeItems)
-                        OverlayDropdownPreference(
-                            title = stringResource(R.string.hook_type),
-                            items = hookTypeItems,
-                            selectedIndex = hookTypeIndex.intValue,
-                            onSelectedIndexChange = {
-                                holder.onHookTypeSelected(
-                                    hookTypeItems,
-                                    it,
-                                    hookTypeIndex,
-                                    hookTypeErrorText,
-                                    hookTypeRestartText,
-                                )
-                            },
                         )
                     }
                 }

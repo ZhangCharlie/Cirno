@@ -119,6 +119,15 @@ fun MaterialApplicationHome(
     ) {
         item(key = "app_config") {
             MaterialSettingsSection(title = appInfoTitle) {
+                if (holder.isSystemApp == true) MaterialSwitchItem(
+                    icon = Icons.Rounded.Block,
+                    title = blackAppTitle,
+                    summary = blackAppSummary,
+                    checked = holder.black,
+                ) {
+                    holder.onBlackChanged(it)
+                }
+
                 if (holder.isSystemApp == false) {
                     MaterialSwitchItem(
                         icon = Icons.Rounded.VerifiedUser,
@@ -143,147 +152,140 @@ fun MaterialApplicationHome(
                     }
                 }
 
-                if (holder.showExemptions) {
+                if (holder.showFreezeOptions) {
+                    if (holder.showExemptions) {
+                        MaterialSwitchItem(
+                            icon = Icons.Rounded.MusicNote,
+                            title = backgroundPlayTitle,
+                            summary = null,
+                            checked = holder.backgroundPlay,
+                            enabled = !holder.userWhitelist,
+                        ) {
+                            holder.onBackgroundPlayChanged(it, whitelistExemptionBlocked)
+                        }
+                        MaterialSwitchItem(
+                            icon = Icons.Rounded.LocationOn,
+                            title = locationCheckTitle,
+                            summary = null,
+                            checked = holder.locationUse,
+                            enabled = !holder.userWhitelist,
+                        ) {
+                            holder.onLocationUseChanged(it, whitelistExemptionBlocked)
+                        }
+                        MaterialSwitchItem(
+                            icon = Icons.Rounded.Bluetooth,
+                            title = bluetoothCheckTitle,
+                            summary = null,
+                            checked = holder.bluetoothUse,
+                            enabled = !holder.userWhitelist,
+                        ) {
+                            holder.onBluetoothUseChanged(it, whitelistExemptionBlocked)
+                        }
+                        MaterialSwitchItem(
+                            icon = Icons.Rounded.Block,
+                            title = ignoreBinderTitle,
+                            summary = null,
+                            checked = holder.ignoreBinder,
+                            enabled = true,
+                        ) {
+                            holder.onIgnoreBinderChanged(it)
+                        }
+                        MaterialSwitchItem(
+                            icon = Icons.Rounded.WifiTethering,
+                            title = netReceiveTitle,
+                            summary = if (holder.packetAvailable == true) null else packetRequiredSummary,
+                            checked = holder.networkMessage,
+                            enabled = holder.packetAvailable == true && !holder.userWhitelist,
+                        ) {
+                            holder.onNetworkMessageChanged(it, whitelistExemptionBlocked)
+                        }
+                        MaterialSwitchItem(
+                            icon = Icons.Rounded.NetworkCheck,
+                            title = networkSpeedCheckTitle,
+                            summary = null,
+                            checked = holder.networkSpeed,
+                            enabled = !holder.userWhitelist,
+                        ) {
+                            holder.onNetworkSpeedChanged(it, whitelistExemptionBlocked)
+                        }
+                        MaterialSwitchItem(
+                            icon = Icons.Rounded.NotificationsActive,
+                            title = ongoingNotificationTitle,
+                            summary = null,
+                            checked = holder.ongoingNotification,
+                            enabled = !holder.userWhitelist && !holder.whitelistOrOngoingNotificationUpdating,
+                        ) {
+                            holder.onOngoingNotificationChanged(it, ongoingNotificationError)
+                        }
+                    }
+
                     MaterialSwitchItem(
-                        icon = Icons.Rounded.MusicNote,
-                        title = backgroundPlayTitle,
+                        icon = Icons.Rounded.DoNotDisturbOn,
+                        title = blockAutostartTitle,
                         summary = null,
-                        checked = holder.backgroundPlay,
+                        checked = holder.blockAutostart,
                         enabled = !holder.userWhitelist,
                     ) {
-                        holder.onBackgroundPlayChanged(it, whitelistExemptionBlocked)
+                        holder.onBlockAutostartChanged(it, whitelistExemptionBlocked)
                     }
-                    MaterialSwitchItem(
-                        icon = Icons.Rounded.LocationOn,
-                        title = locationCheckTitle,
-                        summary = null,
-                        checked = holder.locationUse,
-                        enabled = !holder.userWhitelist,
-                    ) {
-                        holder.onLocationUseChanged(it, whitelistExemptionBlocked)
-                    }
-                    MaterialSwitchItem(
-                        icon = Icons.Rounded.Bluetooth,
-                        title = bluetoothCheckTitle,
-                        summary = null,
-                        checked = holder.bluetoothUse,
-                        enabled = !holder.userWhitelist,
-                    ) {
-                        holder.onBluetoothUseChanged(it, whitelistExemptionBlocked)
-                    }
-                    MaterialSwitchItem(
-                        icon = Icons.Rounded.Block,
-                        title = ignoreBinderTitle,
-                        summary = null,
-                        checked = holder.ignoreBinder,
-                        enabled = true,
-                    ) {
-                        holder.onIgnoreBinderChanged(it)
-                    }
-                    MaterialSwitchItem(
-                        icon = Icons.Rounded.WifiTethering,
-                        title = netReceiveTitle,
-                        summary = if (holder.packetAvailable == true) null else packetRequiredSummary,
-                        checked = holder.networkMessage,
-                        enabled = holder.packetAvailable == true && !holder.userWhitelist,
-                    ) {
-                        holder.onNetworkMessageChanged(it, whitelistExemptionBlocked)
-                    }
-                    MaterialSwitchItem(
-                        icon = Icons.Rounded.NetworkCheck,
-                        title = networkSpeedCheckTitle,
-                        summary = null,
-                        checked = holder.networkSpeed,
-                        enabled = !holder.userWhitelist,
-                    ) {
-                        holder.onNetworkSpeedChanged(it, whitelistExemptionBlocked)
-                    }
-                    MaterialSwitchItem(
-                        icon = Icons.Rounded.NotificationsActive,
-                        title = ongoingNotificationTitle,
-                        summary = null,
-                        checked = holder.ongoingNotification,
-                        enabled = !holder.userWhitelist && !holder.whitelistOrOngoingNotificationUpdating,
-                    ) {
-                        holder.onOngoingNotificationChanged(it, ongoingNotificationError)
-                    }
-                }
 
-                MaterialSwitchItem(
-                    icon = Icons.Rounded.DoNotDisturbOn,
-                    title = blockAutostartTitle,
-                    summary = null,
-                    checked = holder.blockAutostart,
-                    enabled = !holder.userWhitelist,
-                ) {
-                    holder.onBlockAutostartChanged(it, whitelistExemptionBlocked)
-                }
+                    MaterialDropdownItem(
+                        icon = Icons.Rounded.Layers,
+                        title = backgroundOomTitle,
+                        items = backgroundOomOptions,
+                        selectedIndex = backgroundOomAdjSelectedIndex(holder.backgroundOomAdj),
+                    ) { index ->
+                        holder.onBackgroundOomAdjPresetSelected(index, backgroundOomAdjUpdateFailed)
+                    }
 
-                MaterialDropdownItem(
-                    icon = Icons.Rounded.Layers,
-                    title = backgroundOomTitle,
-                    items = backgroundOomOptions,
-                    selectedIndex = backgroundOomAdjSelectedIndex(holder.backgroundOomAdj),
-                ) { index ->
-                    holder.onBackgroundOomAdjPresetSelected(index, backgroundOomAdjUpdateFailed)
-                }
-
-                MaterialSliderItem(
-                    icon = Icons.Rounded.Alarm,
-                    title = pushWakeFreezeDelayAppTitle,
-                    valueText = if (holder.pushWakeFreezeDelay.toInt() <= 0) {
-                        "$pushWakeFreezeDelayFollowGlobal (${holder.globalPushWakeFreezeDelay} s)"
-                    } else {
-                        "${holder.pushWakeFreezeDelay.toInt()} s"
-                    },
-                    value = holder.pushWakeFreezeDelay,
-                    valueRange = 0f..120f,
-                    steps = 119,
-                    onValueChange = { holder.pushWakeFreezeDelay = it },
-                    onValueFinished = { holder.commitPushWakeFreezeDelay(pushWakeFreezeDelayUpdateFailed) },
-                )
-
-                MaterialSwitchItem(
-                    icon = Icons.Rounded.Alarm,
-                    title = scheduledThawTitle,
-                    summary = if (holder.scheduledThawEnabled) {
-                        formatScheduledThawInterval(holder.scheduledThawIntervalMinutes.toInt())
-                    } else null,
-                    checked = holder.scheduledThawEnabled,
-                ) {
-                    holder.onScheduledThawEnabledChanged(it, scheduledThawUpdateFailed)
-                }
-
-                if (holder.scheduledThawEnabled) {
                     MaterialSliderItem(
                         icon = Icons.Rounded.Alarm,
-                        title = scheduledThawIntervalTitle,
-                        valueText = formatScheduledThawInterval(holder.scheduledThawIntervalMinutes.toInt()),
-                        value = holder.scheduledThawIntervalMinutes,
-                        valueRange = 1f..1440f,
-                        steps = 0,
-                        onValueChange = { holder.scheduledThawIntervalMinutes = it },
-                        onValueFinished = { holder.commitScheduledThaw(scheduledThawUpdateFailed) },
+                        title = pushWakeFreezeDelayAppTitle,
+                        valueText = if (holder.pushWakeFreezeDelay.toInt() <= 0) {
+                            "$pushWakeFreezeDelayFollowGlobal (${holder.globalPushWakeFreezeDelay} s)"
+                        } else {
+                            "${holder.pushWakeFreezeDelay.toInt()} s"
+                        },
+                        value = holder.pushWakeFreezeDelay,
+                        valueRange = 0f..120f,
+                        steps = 119,
+                        onValueChange = { holder.pushWakeFreezeDelay = it },
+                        onValueFinished = { holder.commitPushWakeFreezeDelay(pushWakeFreezeDelayUpdateFailed) },
                     )
-                    MaterialSliderItem(
-                        icon = Icons.Rounded.Alarm,
-                        title = scheduledThawDurationTitle,
-                        valueText = "${holder.scheduledThawDurationSeconds.toInt()} s",
-                        value = holder.scheduledThawDurationSeconds,
-                        valueRange = 5f..300f,
-                        steps = 0,
-                        onValueChange = { holder.scheduledThawDurationSeconds = it },
-                        onValueFinished = { holder.commitScheduledThaw(scheduledThawUpdateFailed) },
-                    )
-                }
 
-                if (holder.isSystemApp == true) MaterialSwitchItem(
-                    icon = Icons.Rounded.Block,
-                    title = blackAppTitle,
-                    summary = blackAppSummary,
-                    checked = holder.black,
-                ) {
-                    holder.onBlackChanged(it)
+                    MaterialSwitchItem(
+                        icon = Icons.Rounded.Alarm,
+                        title = scheduledThawTitle,
+                        summary = if (holder.scheduledThawEnabled) {
+                            formatScheduledThawInterval(holder.scheduledThawIntervalMinutes.toInt())
+                        } else null,
+                        checked = holder.scheduledThawEnabled,
+                    ) {
+                        holder.onScheduledThawEnabledChanged(it, scheduledThawUpdateFailed)
+                    }
+
+                    if (holder.scheduledThawEnabled) {
+                        MaterialSliderItem(
+                            icon = Icons.Rounded.Alarm,
+                            title = scheduledThawIntervalTitle,
+                            valueText = formatScheduledThawInterval(holder.scheduledThawIntervalMinutes.toInt()),
+                            value = holder.scheduledThawIntervalMinutes,
+                            valueRange = 1f..1440f,
+                            steps = 0,
+                            onValueChange = { holder.scheduledThawIntervalMinutes = it },
+                            onValueFinished = { holder.commitScheduledThaw(scheduledThawUpdateFailed) },
+                        )
+                        MaterialSliderItem(
+                            icon = Icons.Rounded.Alarm,
+                            title = scheduledThawDurationTitle,
+                            valueText = "${holder.scheduledThawDurationSeconds.toInt()} s",
+                            value = holder.scheduledThawDurationSeconds,
+                            valueRange = 5f..300f,
+                            steps = 0,
+                            onValueChange = { holder.scheduledThawDurationSeconds = it },
+                            onValueFinished = { holder.commitScheduledThaw(scheduledThawUpdateFailed) },
+                        )
+                    }
                 }
             }
         }

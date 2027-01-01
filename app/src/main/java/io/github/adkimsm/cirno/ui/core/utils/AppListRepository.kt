@@ -184,8 +184,9 @@ object AppListRepository {
 
     private fun priority(app: AppItem): Int = when {
         app.white -> 0
-        app.backgroundPlay || app.locationCheck != 0 || app.networkCheck || app.networkSpeedEnabled
-            || app.processConfig || app.blockAutostart || app.idle
+        app.backgroundPlay || app.locationCheck != 0 || app.bluetooth || app.networkCheck
+            || app.networkSpeedEnabled || app.scheduledThaw || app.ignoreBinder
+            || app.pushWakeDelayCustom || app.processConfig || app.blockAutostart || app.idle
             || AppConfigs.isValidBackgroundOomAdj(app.backgroundOomAdj) -> 1
         app.black -> 2
         else -> 3

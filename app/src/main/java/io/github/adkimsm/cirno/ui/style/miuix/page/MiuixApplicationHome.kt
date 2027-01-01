@@ -115,6 +115,13 @@ fun MiuixApplicationHome(
                     ) {
                         item {
                             CirnoCard(modifier = Modifier.padding(12.dp)) {
+                                if (holder.isSystemApp == true) SwitchPreference(
+                                    title = stringResource(R.string.black_app),
+                                    summary = stringResource(R.string.black_app_summary),
+                                    checked = holder.black,
+                                    onCheckedChange = { holder.onBlackChanged(it) },
+                                )
+
                                 if (holder.isSystemApp == false) {
                                     SwitchPreference(
                                         title = stringResource(R.string.white_app),
@@ -139,170 +146,165 @@ fun MiuixApplicationHome(
                                     )
                                 }
 
-                                AnimatedExpand(visible = holder.showExemptions) {
-                                    Column {
-                                        SwitchPreference(
-                                            title = stringResource(R.string.background_play),
-                                            checked = holder.backgroundPlay,
-                                            enabled = !holder.userWhitelist,
-                                            onCheckedChange = {
-                                                holder.onBackgroundPlayChanged(it, whitelistExemptionBlocked)
-                                            },
-                                        )
+                                if (holder.showFreezeOptions) {
+                                    AnimatedExpand(visible = holder.showExemptions) {
+                                        Column {
+                                            SwitchPreference(
+                                                title = stringResource(R.string.background_play),
+                                                checked = holder.backgroundPlay,
+                                                enabled = !holder.userWhitelist,
+                                                onCheckedChange = {
+                                                    holder.onBackgroundPlayChanged(it, whitelistExemptionBlocked)
+                                                },
+                                            )
 
-                                        SwitchPreference(
-                                            title = stringResource(R.string.location_check),
-                                            checked = holder.locationUse,
-                                            enabled = !holder.userWhitelist,
-                                            onCheckedChange = {
-                                                holder.onLocationUseChanged(it, whitelistExemptionBlocked)
-                                            },
-                                        )
+                                            SwitchPreference(
+                                                title = stringResource(R.string.location_check),
+                                                checked = holder.locationUse,
+                                                enabled = !holder.userWhitelist,
+                                                onCheckedChange = {
+                                                    holder.onLocationUseChanged(it, whitelistExemptionBlocked)
+                                                },
+                                            )
 
-                                        SwitchPreference(
-                                            title = stringResource(R.string.bluetooth_check),
-                                            checked = holder.bluetoothUse,
-                                            enabled = !holder.userWhitelist,
-                                            onCheckedChange = {
-                                                holder.onBluetoothUseChanged(it, whitelistExemptionBlocked)
-                                            },
-                                        )
+                                            SwitchPreference(
+                                                title = stringResource(R.string.bluetooth_check),
+                                                checked = holder.bluetoothUse,
+                                                enabled = !holder.userWhitelist,
+                                                onCheckedChange = {
+                                                    holder.onBluetoothUseChanged(it, whitelistExemptionBlocked)
+                                                },
+                                            )
 
-                                        SwitchPreference(
-                                            title = stringResource(R.string.ignore_binder),
-                                            checked = holder.ignoreBinder,
-                                            onCheckedChange = {
-                                                holder.onIgnoreBinderChanged(it)
-                                            },
-                                        )
+                                            SwitchPreference(
+                                                title = stringResource(R.string.ignore_binder),
+                                                checked = holder.ignoreBinder,
+                                                onCheckedChange = {
+                                                    holder.onIgnoreBinderChanged(it)
+                                                },
+                                            )
 
-                                        SwitchPreference(
-                                            title = stringResource(R.string.netreceive_unfreeze),
-                                            summary = if (holder.packetAvailable == true) null else stringResource(R.string.packet_required_summary),
-                                            checked = holder.networkMessage,
-                                            enabled = holder.packetAvailable == true && !holder.userWhitelist,
-                                            onCheckedChange = {
-                                                holder.onNetworkMessageChanged(it, whitelistExemptionBlocked)
-                                            },
-                                        )
+                                            SwitchPreference(
+                                                title = stringResource(R.string.netreceive_unfreeze),
+                                                summary = if (holder.packetAvailable == true) null else stringResource(R.string.packet_required_summary),
+                                                checked = holder.networkMessage,
+                                                enabled = holder.packetAvailable == true && !holder.userWhitelist,
+                                                onCheckedChange = {
+                                                    holder.onNetworkMessageChanged(it, whitelistExemptionBlocked)
+                                                },
+                                            )
 
-                                        SwitchPreference(
-                                            title = stringResource(R.string.network_speed_check),
-                                            checked = holder.networkSpeed,
-                                            enabled = !holder.userWhitelist,
-                                            onCheckedChange = {
-                                                holder.onNetworkSpeedChanged(it, whitelistExemptionBlocked)
-                                            },
-                                        )
+                                            SwitchPreference(
+                                                title = stringResource(R.string.network_speed_check),
+                                                checked = holder.networkSpeed,
+                                                enabled = !holder.userWhitelist,
+                                                onCheckedChange = {
+                                                    holder.onNetworkSpeedChanged(it, whitelistExemptionBlocked)
+                                                },
+                                            )
 
-                                        val ongoingNotificationError = stringResource(R.string.ongoing_notification_update_failed)
-                                        SwitchPreference(
-                                            title = stringResource(R.string.ongoing_notification),
-                                            checked = holder.ongoingNotification,
-                                            enabled = !holder.userWhitelist && !holder.whitelistOrOngoingNotificationUpdating,
-                                            onCheckedChange = { holder.onOngoingNotificationChanged(it, ongoingNotificationError) },
+                                            val ongoingNotificationError = stringResource(R.string.ongoing_notification_update_failed)
+                                            SwitchPreference(
+                                                title = stringResource(R.string.ongoing_notification),
+                                                checked = holder.ongoingNotification,
+                                                enabled = !holder.userWhitelist && !holder.whitelistOrOngoingNotificationUpdating,
+                                                onCheckedChange = { holder.onOngoingNotificationChanged(it, ongoingNotificationError) },
+                                            )
+                                        }
+                                    }
+
+                                    SwitchPreference(
+                                        title = stringResource(R.string.block_autostart),
+                                        checked = holder.blockAutostart,
+                                        enabled = !holder.userWhitelist,
+                                        onCheckedChange = {
+                                            holder.onBlockAutostartChanged(it, whitelistExemptionBlocked)
+                                        },
+                                    )
+
+                                    OverlayDropdownPreference(
+                                        title = stringResource(R.string.background_oom_level),
+                                        items = backgroundOomAdjItems(holder.backgroundOomAdj),
+                                        selectedIndex = backgroundOomAdjSelectedIndex(holder.backgroundOomAdj),
+                                        onSelectedIndexChange = {
+                                            holder.onBackgroundOomAdjPresetSelected(it, backgroundOomAdjUpdateFailed)
+                                        },
+                                    )
+
+                                    Text(
+                                        text = stringResource(R.string.push_wake_freeze_delay_app) + " | " +
+                                            if (holder.pushWakeFreezeDelay.toInt() <= 0) {
+                                                stringResource(R.string.push_wake_freeze_delay_follow_global) +
+                                                    " (${holder.globalPushWakeFreezeDelay} s)"
+                                            } else {
+                                                "${holder.pushWakeFreezeDelay.toInt()} s"
+                                            },
+                                        modifier = Modifier.padding(start = 17.dp, end = 17.dp, top = 12.dp),
+                                    )
+                                    Slider(
+                                        value = holder.pushWakeFreezeDelay,
+                                        onValueChange = { holder.pushWakeFreezeDelay = it },
+                                        onValueChangeFinished = {
+                                            holder.commitPushWakeFreezeDelay(
+                                                context.getString(R.string.push_wake_freeze_delay_update_failed)
+                                            )
+                                        },
+                                        valueRange = 0f..120f,
+                                        steps = 119,
+                                        modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp),
+                                    )
+
+                                    SwitchPreference(
+                                        title = stringResource(R.string.scheduled_thaw),
+                                        summary = if (holder.scheduledThawEnabled) {
+                                            formatScheduledThawInterval(holder.scheduledThawIntervalMinutes.toInt())
+                                        } else null,
+                                        checked = holder.scheduledThawEnabled,
+                                        onCheckedChange = {
+                                            holder.onScheduledThawEnabledChanged(
+                                                it,
+                                                context.getString(R.string.scheduled_thaw_update_failed),
+                                            )
+                                        },
+                                    )
+
+                                    if (holder.scheduledThawEnabled) {
+                                        Text(
+                                            text = stringResource(R.string.scheduled_thaw_interval) + " | " +
+                                                formatScheduledThawInterval(holder.scheduledThawIntervalMinutes.toInt()),
+                                            modifier = Modifier.padding(start = 17.dp, end = 17.dp, top = 12.dp),
+                                        )
+                                        Slider(
+                                            value = holder.scheduledThawIntervalMinutes,
+                                            onValueChange = { holder.scheduledThawIntervalMinutes = it },
+                                            onValueChangeFinished = {
+                                                holder.commitScheduledThaw(
+                                                    context.getString(R.string.scheduled_thaw_update_failed)
+                                                )
+                                            },
+                                            valueRange = 1f..1440f,
+                                            steps = 0,
+                                            modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp),
+                                        )
+                                        Text(
+                                            text = stringResource(R.string.scheduled_thaw_duration) + " | " +
+                                                "${holder.scheduledThawDurationSeconds.toInt()} s",
+                                            modifier = Modifier.padding(start = 17.dp, end = 17.dp, top = 12.dp),
+                                        )
+                                        Slider(
+                                            value = holder.scheduledThawDurationSeconds,
+                                            onValueChange = { holder.scheduledThawDurationSeconds = it },
+                                            onValueChangeFinished = {
+                                                holder.commitScheduledThaw(
+                                                    context.getString(R.string.scheduled_thaw_update_failed)
+                                                )
+                                            },
+                                            valueRange = 5f..300f,
+                                            steps = 0,
+                                            modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp),
                                         )
                                     }
                                 }
-
-                                SwitchPreference(
-                                    title = stringResource(R.string.block_autostart),
-                                    checked = holder.blockAutostart,
-                                    enabled = !holder.userWhitelist,
-                                    onCheckedChange = {
-                                        holder.onBlockAutostartChanged(it, whitelistExemptionBlocked)
-                                    },
-                                )
-
-                                OverlayDropdownPreference(
-                                    title = stringResource(R.string.background_oom_level),
-                                    items = backgroundOomAdjItems(holder.backgroundOomAdj),
-                                    selectedIndex = backgroundOomAdjSelectedIndex(holder.backgroundOomAdj),
-                                    onSelectedIndexChange = {
-                                        holder.onBackgroundOomAdjPresetSelected(it, backgroundOomAdjUpdateFailed)
-                                    },
-                                )
-
-                                Text(
-                                    text = stringResource(R.string.push_wake_freeze_delay_app) + " | " +
-                                        if (holder.pushWakeFreezeDelay.toInt() <= 0) {
-                                            stringResource(R.string.push_wake_freeze_delay_follow_global) +
-                                                " (${holder.globalPushWakeFreezeDelay} s)"
-                                        } else {
-                                            "${holder.pushWakeFreezeDelay.toInt()} s"
-                                        },
-                                    modifier = Modifier.padding(start = 17.dp, end = 17.dp, top = 12.dp),
-                                )
-                                Slider(
-                                    value = holder.pushWakeFreezeDelay,
-                                    onValueChange = { holder.pushWakeFreezeDelay = it },
-                                    onValueChangeFinished = {
-                                        holder.commitPushWakeFreezeDelay(
-                                            context.getString(R.string.push_wake_freeze_delay_update_failed)
-                                        )
-                                    },
-                                    valueRange = 0f..120f,
-                                    steps = 119,
-                                    modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp),
-                                )
-
-                                SwitchPreference(
-                                    title = stringResource(R.string.scheduled_thaw),
-                                    summary = if (holder.scheduledThawEnabled) {
-                                        formatScheduledThawInterval(holder.scheduledThawIntervalMinutes.toInt())
-                                    } else null,
-                                    checked = holder.scheduledThawEnabled,
-                                    onCheckedChange = {
-                                        holder.onScheduledThawEnabledChanged(
-                                            it,
-                                            context.getString(R.string.scheduled_thaw_update_failed),
-                                        )
-                                    },
-                                )
-
-                                if (holder.scheduledThawEnabled) {
-                                    Text(
-                                        text = stringResource(R.string.scheduled_thaw_interval) + " | " +
-                                            formatScheduledThawInterval(holder.scheduledThawIntervalMinutes.toInt()),
-                                        modifier = Modifier.padding(start = 17.dp, end = 17.dp, top = 12.dp),
-                                    )
-                                    Slider(
-                                        value = holder.scheduledThawIntervalMinutes,
-                                        onValueChange = { holder.scheduledThawIntervalMinutes = it },
-                                        onValueChangeFinished = {
-                                            holder.commitScheduledThaw(
-                                                context.getString(R.string.scheduled_thaw_update_failed)
-                                            )
-                                        },
-                                        valueRange = 1f..1440f,
-                                        steps = 0,
-                                        modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp),
-                                    )
-                                    Text(
-                                        text = stringResource(R.string.scheduled_thaw_duration) + " | " +
-                                            "${holder.scheduledThawDurationSeconds.toInt()} s",
-                                        modifier = Modifier.padding(start = 17.dp, end = 17.dp, top = 12.dp),
-                                    )
-                                    Slider(
-                                        value = holder.scheduledThawDurationSeconds,
-                                        onValueChange = { holder.scheduledThawDurationSeconds = it },
-                                        onValueChangeFinished = {
-                                            holder.commitScheduledThaw(
-                                                context.getString(R.string.scheduled_thaw_update_failed)
-                                            )
-                                        },
-                                        valueRange = 5f..300f,
-                                        steps = 0,
-                                        modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp),
-                                    )
-                                }
-
-                                if (holder.isSystemApp == true) SwitchPreference(
-                                    title = stringResource(R.string.black_app),
-                                    summary = stringResource(R.string.black_app_summary),
-                                    checked = holder.black,
-                                    onCheckedChange = { holder.onBlackChanged(it) },
-                                )
                             }
                         }
 
