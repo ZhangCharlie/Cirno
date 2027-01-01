@@ -45,8 +45,7 @@ public final class NotificationExemptionHandler {
 
     public static boolean isExempt(String packageName, int userId) {
         return ready && exemptApps.contains(PolicyKey.of(packageName, userId))
-                && AppConfigs.isOngoingNotificationAllowed(packageName, userId)
-                && !AppConfigs.isBlackApp(packageName, userId);
+                && AppConfigs.isOngoingNotificationAllowed(packageName, userId);
     }
 
     public static void onNotificationChanged(Object record) {
@@ -134,8 +133,7 @@ public final class NotificationExemptionHandler {
                 }
                 int userId = sbn.getUserId();
                 String packageName = sbn.getPackageName();
-                if (userId >= 0 && AppConfigs.isOngoingNotificationAllowed(packageName, userId)
-                        && !AppConfigs.isBlackApp(packageName, userId)) {
+                if (userId >= 0 && AppConfigs.isOngoingNotificationAllowed(packageName, userId)) {
                     result.add(PolicyKey.of(packageName, userId));
                 }
             }

@@ -124,8 +124,7 @@ public class FreezerService {
         // A confirmed stop keeps its original absolute deadline even if an old retry or
         // ordinary freeze message was dequeued before the stop successor was installed.
         boolean audioStillAllowed = AppConfigs.isBackgroundPlayAllowed(
-                appRecord.getPackageName(), appRecord.getUserId())
-                && !AppConfigs.isBlackApp(appRecord.getPackageName(), appRecord.getUserId());
+                appRecord.getPackageName(), appRecord.getUserId());
         if (appRecord.getAppState() == expectedState && appRecord.getAppState().hasAudioStop()) {
             if (!audioStillAllowed) {
                 appRecord.getAppState().setAudioStopPending(false);
@@ -282,6 +281,9 @@ public class FreezerService {
         }
 
         appRecord.setFrozen(true);
+        if (newlyFrozenCount > 0) {
+            ScheduledThawService.onFrozen(appRecord);
+        }
         if ((newlyFrozenCount > 0 || killedCount > 0) && shouldLogApp(appRecord)) {
             if (newlyFrozenCount > 0 && killedCount > 0) {
                 Log.d("冻结 " + appRecord.getPackageNameWithUser()
@@ -375,8 +377,10 @@ public class FreezerService {
             }
 
             appRecord.setFrozen(hasFrozenProcess(appRecord));
-            if (hadFrozenProcess && !appRecord.isFrozen())
+            if (hadFrozenProcess && !appRecord.isFrozen()) {
+                ScheduledThawService.onThawed(appRecord);
                 AudioPlaybackDiagnostics.count(AudioPlaybackDiagnostics.Counter.THAW_ACTUAL);
+            }
             NetworkSpeedMonitor.onProcessesChanged(appRecord);
             return thawedCount;
         }

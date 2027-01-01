@@ -5,7 +5,6 @@ import android.content.pm.ApplicationInfo;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 
-import io.github.adkimsm.cirno.CommonConstants;
 import io.github.adkimsm.cirno.utils.AutofillData;
 import io.github.adkimsm.cirno.utils.CredentialData;
 import io.github.adkimsm.cirno.utils.InputMethodData;
@@ -36,7 +35,7 @@ public class AppRecord {
     }
 
     public boolean isSystem() {
-        return packageName == null || equals(InputMethodData.getCurrentInputMethodApp()) || AutofillData.hasActiveSession(this) || CredentialData.hasActiveSession(this) || PKGUtils.isSystemApp(applicationInfo) || CommonConstants.isWhitelistApps(packageName);
+        return packageName == null || equals(InputMethodData.getCurrentInputMethodApp()) || AutofillData.hasActiveSession(this) || CredentialData.hasActiveSession(this) || PKGUtils.isSystemApp(applicationInfo);
     }
 
     public String getPackageName() {

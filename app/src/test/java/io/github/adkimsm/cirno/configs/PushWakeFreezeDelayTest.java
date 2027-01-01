@@ -54,6 +54,23 @@ public class PushWakeFreezeDelayTest {
     }
 
     @Test
+    public void scheduledThawPerAppConfig() {
+        assertEquals(false, AppConfigs.isScheduledThawEnabled("com.example.app", 0));
+        AppConfigs.setScheduledThaw("com.example.app", 0, true, 90, 45);
+        assertEquals(true, AppConfigs.isScheduledThawEnabled("com.example.app", 0));
+        assertEquals(90, AppConfigs.getScheduledThawIntervalMinutes("com.example.app", 0));
+        assertEquals(45, AppConfigs.getScheduledThawDurationSeconds("com.example.app", 0));
+        assertEquals(false, AppConfigs.isScheduledThawEnabled("com.example.app", 10));
+
+        AppConfigs.setScheduledThaw("com.example.app", 0, true, 99999, 99999);
+        assertEquals(24 * 60, AppConfigs.getScheduledThawIntervalMinutes("com.example.app", 0));
+        assertEquals(300, AppConfigs.getScheduledThawDurationSeconds("com.example.app", 0));
+
+        AppConfigs.setScheduledThaw("com.example.app", 0, false, 90, 45);
+        assertEquals(false, AppConfigs.isScheduledThawEnabled("com.example.app", 0));
+    }
+
+    @Test
     public void legacyGlobalConfigNameStillLoads() {
         GlobalSettings settings = new Gson().fromJson(
                 "{\"wakeFreezeDelay\": 60}", GlobalSettings.class);

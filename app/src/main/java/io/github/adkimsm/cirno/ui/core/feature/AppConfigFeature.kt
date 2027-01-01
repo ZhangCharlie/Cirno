@@ -15,7 +15,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import io.github.adkimsm.cirno.CommonConstants
 import io.github.adkimsm.cirno.GlobalVars
 import io.github.adkimsm.cirno.R
 import io.github.adkimsm.cirno.binder.BinderService
@@ -48,6 +47,12 @@ private fun nextBatteryOptimizationChangeId(key: String): Long =
 
 private fun currentBatteryOptimizationChangeId(key: String): Long =
     batteryOptimizationChangeIds[key]?.get() ?: 0L
+
+fun formatScheduledThawInterval(minutes: Int): String = when {
+    minutes < 60 -> "$minutes min"
+    minutes % 60 == 0 -> "${minutes / 60} h"
+    else -> "${minutes / 60} h ${minutes % 60} min"
+}
 
 @Immutable
 data class AppConfigTarget(
@@ -111,7 +116,6 @@ class AppConfigStateHolder(
     val packageName: String,
     val userId: Int,
     initialSystemApp: Boolean?,
-    val isBuiltinWhitelistApp: Boolean,
     private val showToast: (String) -> Unit = AppContext::showToast,
 ) {
     var isSystemApp by mutableStateOf(initialSystemApp)
@@ -150,15 +154,21 @@ class AppConfigStateHolder(
     )
     val globalPushWakeFreezeDelay: Int
         get() = GlobalVars.globalSettings?.pushWakeFreezeDelay ?: 30
+    var scheduledThawEnabled by mutableStateOf(AppConfigs.isScheduledThawEnabled(packageName, userId))
+    var scheduledThawIntervalMinutes by mutableFloatStateOf(
+        AppConfigs.getScheduledThawIntervalMinutes(packageName, userId).toFloat()
+    )
+    var scheduledThawDurationSeconds by mutableFloatStateOf(
+        AppConfigs.getScheduledThawDurationSeconds(packageName, userId).toFloat()
+    )
     var showBackgroundOomAdjCustomDialog by mutableStateOf(false)
 
     val showExemptions: Boolean
-        get() = (!isBuiltinWhitelistApp && isSystemApp == false) || black
+        get() = isSystemApp == false || black
 
     val showProcessControl: Boolean
         get() = processListLoaded && !userWhitelist &&
-            (isBuiltinWhitelistApp || isSystemApp != null) &&
-            (isSystemApp == true || isBuiltinWhitelistApp) == black
+            isSystemApp != null && (isSystemApp == true) == black
 
     suspend fun loadSystemApp(context: Context) {
         if (isSystemApp != null) return
@@ -223,7 +233,8 @@ class AppConfigStateHolder(
     }
 
     fun onWhiteChanged(checked: Boolean) {
-        if (isBuiltinWhitelistApp || whitelistOrOngoingNotificationUpdating) return
+        // 系统应用默认不冻结，不允许设置白名单
+        if (isSystemApp != false || whitelistOrOngoingNotificationUpdating) return
         val prevWhite = white
         val prevUserWhite = userWhitelist
         val prevBackground = backgroundPlay
@@ -272,6 +283,8 @@ class AppConfigStateHolder(
     }
 
     fun onBlackChanged(checked: Boolean) {
+        // 黑名单只对系统应用有效：解除系统应用默认不冻结的限制
+        if (isSystemApp != true) return
         val prevBlack = black
         black = checked
         AppConfigs.setBlackApp(packageName, userId, checked)
@@ -463,6 +476,28 @@ class AppConfigStateHolder(
         }
     }
 
+    fun onScheduledThawEnabledChanged(enabled: Boolean, errorText: String) {
+        scheduledThawEnabled = enabled
+        commitScheduledThaw(errorText)
+    }
+
+    fun commitScheduledThaw(errorText: String) {
+        val previousEnabled = AppConfigs.isScheduledThawEnabled(packageName, userId)
+        val previousInterval = AppConfigs.getScheduledThawIntervalMinutes(packageName, userId)
+        val previousDuration = AppConfigs.getScheduledThawDurationSeconds(packageName, userId)
+        AppConfigs.setScheduledThaw(
+            packageName, userId, scheduledThawEnabled,
+            scheduledThawIntervalMinutes.toInt(), scheduledThawDurationSeconds.toInt(),
+        )
+        saveApplicationSettingsAsync(errorText) { error ->
+            scheduledThawEnabled = previousEnabled
+            scheduledThawIntervalMinutes = previousInterval.toFloat()
+            scheduledThawDurationSeconds = previousDuration.toFloat()
+            AppConfigs.setScheduledThaw(packageName, userId, previousEnabled, previousInterval, previousDuration)
+            showToast(error)
+        }
+    }
+
     fun dismissBackgroundOomAdjDialog() {
         showBackgroundOomAdjCustomDialog = false
     }
@@ -491,7 +526,6 @@ fun rememberAppConfigState(
             packageName = target.packageName,
             userId = target.userId,
             initialSystemApp = target.initialSystemApp,
-            isBuiltinWhitelistApp = CommonConstants.isWhitelistApps(target.packageName),
             showToast = showToast,
         )
     }

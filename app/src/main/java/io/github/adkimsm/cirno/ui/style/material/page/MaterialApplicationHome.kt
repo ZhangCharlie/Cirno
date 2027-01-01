@@ -43,6 +43,7 @@ import io.github.adkimsm.cirno.ui.core.feature.AppConfigOomAdjDialogHost
 import io.github.adkimsm.cirno.ui.core.feature.AppConfigTarget
 import io.github.adkimsm.cirno.ui.core.feature.backgroundOomAdjItems
 import io.github.adkimsm.cirno.ui.core.feature.backgroundOomAdjSelectedIndex
+import io.github.adkimsm.cirno.ui.core.feature.formatScheduledThawInterval
 import io.github.adkimsm.cirno.ui.core.feature.rememberAppConfigState
 import io.github.adkimsm.cirno.ui.core.utils.shouldShowSplitPane
 import io.github.adkimsm.cirno.ui.style.material.component.MaterialDropdownItem
@@ -63,7 +64,8 @@ fun MaterialApplicationHome(
 ) {
     val isWideScreen = shouldShowSplitPane()
     val holder = rememberAppConfigState(target)
-    val builtinWhitelistSummary = stringResource(R.string.builtin_whitelist_summary)
+    val whiteAppSummary = stringResource(R.string.white_app_summary)
+    val blackAppSummary = stringResource(R.string.black_app_summary)
     val whitelistExemptionBlocked = stringResource(R.string.whitelist_exemption_blocked)
     var processQuery by rememberSaveable { mutableStateOf("") }
     val processBehaviors = stringArrayResource(R.array.process_behaviors)
@@ -86,9 +88,12 @@ fun MaterialApplicationHome(
     val pushWakeFreezeDelayAppTitle = stringResource(R.string.push_wake_freeze_delay_app)
     val pushWakeFreezeDelayFollowGlobal = stringResource(R.string.push_wake_freeze_delay_follow_global)
     val pushWakeFreezeDelayUpdateFailed = stringResource(R.string.push_wake_freeze_delay_update_failed)
+    val scheduledThawTitle = stringResource(R.string.scheduled_thaw)
+    val scheduledThawIntervalTitle = stringResource(R.string.scheduled_thaw_interval)
+    val scheduledThawDurationTitle = stringResource(R.string.scheduled_thaw_duration)
+    val scheduledThawUpdateFailed = stringResource(R.string.scheduled_thaw_update_failed)
     val backgroundOomOptions = backgroundOomAdjItems(holder.backgroundOomAdj)
     val blackAppTitle = stringResource(R.string.black_app)
-    val builtinWhitelistBlacklistSummary = stringResource(R.string.builtin_whitelist_blacklist_blocked)
 
     val processFreezeControlTitle = stringResource(R.string.process_freeze_control)
     val noProcessHint = stringResource(R.string.no_process_hint)
@@ -115,9 +120,9 @@ fun MaterialApplicationHome(
                     MaterialSwitchItem(
                         icon = Icons.Rounded.VerifiedUser,
                         title = whiteAppTitle,
-                        summary = if (holder.isBuiltinWhitelistApp) builtinWhitelistSummary else null,
-                        checked = holder.isBuiltinWhitelistApp || holder.white,
-                        enabled = !holder.isBuiltinWhitelistApp && !holder.whitelistOrOngoingNotificationUpdating,
+                        summary = whiteAppSummary,
+                        checked = holder.white,
+                        enabled = !holder.whitelistOrOngoingNotificationUpdating,
                     ) {
                         holder.onWhiteChanged(it)
                     }
@@ -218,9 +223,43 @@ fun MaterialApplicationHome(
                 )
 
                 MaterialSwitchItem(
+                    icon = Icons.Rounded.Alarm,
+                    title = scheduledThawTitle,
+                    summary = if (holder.scheduledThawEnabled) {
+                        formatScheduledThawInterval(holder.scheduledThawIntervalMinutes.toInt())
+                    } else null,
+                    checked = holder.scheduledThawEnabled,
+                ) {
+                    holder.onScheduledThawEnabledChanged(it, scheduledThawUpdateFailed)
+                }
+
+                if (holder.scheduledThawEnabled) {
+                    MaterialSliderItem(
+                        icon = Icons.Rounded.Alarm,
+                        title = scheduledThawIntervalTitle,
+                        valueText = formatScheduledThawInterval(holder.scheduledThawIntervalMinutes.toInt()),
+                        value = holder.scheduledThawIntervalMinutes,
+                        valueRange = 1f..1440f,
+                        steps = 0,
+                        onValueChange = { holder.scheduledThawIntervalMinutes = it },
+                        onValueFinished = { holder.commitScheduledThaw(scheduledThawUpdateFailed) },
+                    )
+                    MaterialSliderItem(
+                        icon = Icons.Rounded.Alarm,
+                        title = scheduledThawDurationTitle,
+                        valueText = "${holder.scheduledThawDurationSeconds.toInt()} s",
+                        value = holder.scheduledThawDurationSeconds,
+                        valueRange = 5f..300f,
+                        steps = 0,
+                        onValueChange = { holder.scheduledThawDurationSeconds = it },
+                        onValueFinished = { holder.commitScheduledThaw(scheduledThawUpdateFailed) },
+                    )
+                }
+
+                if (holder.isSystemApp == true) MaterialSwitchItem(
                     icon = Icons.Rounded.Block,
                     title = blackAppTitle,
-                    summary = if (holder.isBuiltinWhitelistApp) builtinWhitelistBlacklistSummary else null,
+                    summary = blackAppSummary,
                     checked = holder.black,
                 ) {
                     holder.onBlackChanged(it)

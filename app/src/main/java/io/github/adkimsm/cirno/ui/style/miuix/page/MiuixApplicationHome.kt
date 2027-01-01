@@ -29,6 +29,7 @@ import io.github.adkimsm.cirno.ui.core.feature.AppConfigOomAdjDialogHost
 import io.github.adkimsm.cirno.ui.core.feature.AppConfigTarget
 import io.github.adkimsm.cirno.ui.core.feature.backgroundOomAdjItems
 import io.github.adkimsm.cirno.ui.core.feature.backgroundOomAdjSelectedIndex
+import io.github.adkimsm.cirno.ui.core.feature.formatScheduledThawInterval
 import io.github.adkimsm.cirno.ui.core.feature.rememberAppConfigState
 import io.github.adkimsm.cirno.ui.core.utils.AnimatedExpand
 import io.github.adkimsm.cirno.ui.core.utils.BackgroundManager
@@ -71,7 +72,6 @@ fun MiuixApplicationHome(
     val scrollBehavior = MiuixScrollBehavior()
     val isWideScreen = shouldShowSplitPane()
     val holder = rememberAppConfigState(target, WindowUtils::showToast)
-    val builtinWhitelistSummary = stringResource(R.string.builtin_whitelist_summary)
     val whitelistExemptionBlocked = stringResource(R.string.whitelist_exemption_blocked)
     var processQuery by rememberSaveable { mutableStateOf("") }
     var processSearchExpanded by rememberSaveable { mutableStateOf(false) }
@@ -118,9 +118,9 @@ fun MiuixApplicationHome(
                                 if (holder.isSystemApp == false) {
                                     SwitchPreference(
                                         title = stringResource(R.string.white_app),
-                                        summary = if (holder.isBuiltinWhitelistApp) builtinWhitelistSummary else null,
-                                        checked = holder.isBuiltinWhitelistApp || holder.white,
-                                        enabled = !holder.isBuiltinWhitelistApp && !holder.whitelistOrOngoingNotificationUpdating,
+                                        summary = stringResource(R.string.white_app_summary),
+                                        checked = holder.white,
+                                        enabled = !holder.whitelistOrOngoingNotificationUpdating,
                                         onCheckedChange = { holder.onWhiteChanged(it) },
                                     )
                                 }
@@ -230,8 +230,59 @@ fun MiuixApplicationHome(
                                 )
 
                                 SwitchPreference(
+                                    title = stringResource(R.string.scheduled_thaw),
+                                    summary = if (holder.scheduledThawEnabled) {
+                                        formatScheduledThawInterval(holder.scheduledThawIntervalMinutes.toInt())
+                                    } else null,
+                                    checked = holder.scheduledThawEnabled,
+                                    onCheckedChange = {
+                                        holder.onScheduledThawEnabledChanged(
+                                            it,
+                                            context.getString(R.string.scheduled_thaw_update_failed),
+                                        )
+                                    },
+                                )
+
+                                if (holder.scheduledThawEnabled) {
+                                    Text(
+                                        text = stringResource(R.string.scheduled_thaw_interval) + " | " +
+                                            formatScheduledThawInterval(holder.scheduledThawIntervalMinutes.toInt()),
+                                        modifier = Modifier.padding(start = 17.dp, end = 17.dp, top = 12.dp),
+                                    )
+                                    Slider(
+                                        value = holder.scheduledThawIntervalMinutes,
+                                        onValueChange = { holder.scheduledThawIntervalMinutes = it },
+                                        onValueChangeFinished = {
+                                            holder.commitScheduledThaw(
+                                                context.getString(R.string.scheduled_thaw_update_failed)
+                                            )
+                                        },
+                                        valueRange = 1f..1440f,
+                                        steps = 0,
+                                        modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp),
+                                    )
+                                    Text(
+                                        text = stringResource(R.string.scheduled_thaw_duration) + " | " +
+                                            "${holder.scheduledThawDurationSeconds.toInt()} s",
+                                        modifier = Modifier.padding(start = 17.dp, end = 17.dp, top = 12.dp),
+                                    )
+                                    Slider(
+                                        value = holder.scheduledThawDurationSeconds,
+                                        onValueChange = { holder.scheduledThawDurationSeconds = it },
+                                        onValueChangeFinished = {
+                                            holder.commitScheduledThaw(
+                                                context.getString(R.string.scheduled_thaw_update_failed)
+                                            )
+                                        },
+                                        valueRange = 5f..300f,
+                                        steps = 0,
+                                        modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp),
+                                    )
+                                }
+
+                                if (holder.isSystemApp == true) SwitchPreference(
                                     title = stringResource(R.string.black_app),
-                                    summary = if (holder.isBuiltinWhitelistApp) stringResource(R.string.builtin_whitelist_blacklist_blocked) else null,
+                                    summary = stringResource(R.string.black_app_summary),
                                     checked = holder.black,
                                     onCheckedChange = { holder.onBlackChanged(it) },
                                 )

@@ -5,8 +5,6 @@ import android.os.Process;
 
 import org.junit.Test;
 
-import io.github.adkimsm.cirno.CommonConstants;
-
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
@@ -36,24 +34,4 @@ public class SystemAppExemptionTest {
         assertTrue(PKGUtils.isSystemApp(null));
     }
 
-    @Test
-    public void builtInWhitelistCoversCommonClockPackages() {
-        String[] clocks = {
-                "com.android.deskclock",
-                "com.android.alarmclock",
-                "com.coloros.alarmclock",
-                "com.oplus.alarmclock",
-                "com.google.android.deskclock",
-                "com.android.BBKClock",
-                "com.hihonor.deskclock",
-                "com.huawei.deskclock",
-                "com.sec.android.app.clockpackage",
-                "com.oneplus.deskclock",
-                "cn.nubia.deskclock.preset"
-        };
-        for (String pkg : clocks) {
-            assertTrue("Expected clock package in built-in whitelist: " + pkg,
-                    CommonConstants.isWhitelistApps(pkg));
-        }
-    }
 }

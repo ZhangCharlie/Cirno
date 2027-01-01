@@ -1,6 +1,5 @@
 package io.github.adkimsm.cirno.configs.checkers;
 
-import io.github.adkimsm.cirno.CommonConstants;
 import io.github.adkimsm.cirno.GlobalVars;
 import io.github.adkimsm.cirno.configs.policy.Capability;
 import io.github.adkimsm.cirno.configs.policy.PolicyKey;
@@ -143,8 +142,9 @@ public class AppConfigs {
         return hasCapability(pkg, userId, Capability.BLACK_LIST);
     }
 
+    // 白名单只针对特定（用户）应用：不冻结。系统应用默认不冻结，不走白名单。
     public static boolean isWhiteApp(String pkg, int userId) {
-        return CommonConstants.isWhitelistApps(pkg) || hasCapability(pkg, userId, Capability.WHITE_LIST);
+        return hasCapability(pkg, userId, Capability.WHITE_LIST);
     }
 
     public static boolean hasUserWhitelist(String pkg, int userId) {
@@ -164,9 +164,6 @@ public class AppConfigs {
     }
 
     public static void setWhiteApp(String pkg, int userId, boolean enabled) {
-        if (CommonConstants.isWhitelistApps(pkg)) {
-            return;
-        }
         setCapability(pkg, userId, Capability.WHITE_LIST, enabled);
     }
 
@@ -358,6 +355,64 @@ public class AppConfigs {
                     Math.min(PUSH_WAKE_FREEZE_DELAY_MAX, seconds));
             getSafeSettings().pushWakeFreezeDelayApps.put(key, clamped);
         }
+    }
+
+    public static final int SCHEDULED_THAW_INTERVAL_MIN_MINUTES = 1;
+    public static final int SCHEDULED_THAW_INTERVAL_MAX_MINUTES = 24 * 60;
+    public static final int SCHEDULED_THAW_INTERVAL_DEFAULT_MINUTES = 30;
+    public static final int SCHEDULED_THAW_DURATION_MIN_SECONDS = 5;
+    public static final int SCHEDULED_THAW_DURATION_MAX_SECONDS = 300;
+    public static final int SCHEDULED_THAW_DURATION_DEFAULT_SECONDS = 30;
+
+    public static boolean isScheduledThawEnabled(String pkg, int userId) {
+        if (pkg == null || pkg.isEmpty()) {
+            return false;
+        }
+        var map = getSafeSettings().scheduledThawIntervalApps;
+        return !map.isEmpty() && map.containsKey(PolicyKey.of(pkg, userId));
+    }
+
+    public static int getScheduledThawIntervalMinutes(String pkg, int userId) {
+        if (pkg == null || pkg.isEmpty()) {
+            return SCHEDULED_THAW_INTERVAL_DEFAULT_MINUTES;
+        }
+        Integer minutes = getSafeSettings().scheduledThawIntervalApps.get(PolicyKey.of(pkg, userId));
+        if (minutes == null) {
+            return SCHEDULED_THAW_INTERVAL_DEFAULT_MINUTES;
+        }
+        return Math.max(SCHEDULED_THAW_INTERVAL_MIN_MINUTES,
+                Math.min(SCHEDULED_THAW_INTERVAL_MAX_MINUTES, minutes));
+    }
+
+    public static int getScheduledThawDurationSeconds(String pkg, int userId) {
+        if (pkg == null || pkg.isEmpty()) {
+            return SCHEDULED_THAW_DURATION_DEFAULT_SECONDS;
+        }
+        Integer seconds = getSafeSettings().scheduledThawDurationApps.get(PolicyKey.of(pkg, userId));
+        if (seconds == null) {
+            return SCHEDULED_THAW_DURATION_DEFAULT_SECONDS;
+        }
+        return Math.max(SCHEDULED_THAW_DURATION_MIN_SECONDS,
+                Math.min(SCHEDULED_THAW_DURATION_MAX_SECONDS, seconds));
+    }
+
+    public static void setScheduledThaw(String pkg, int userId, boolean enabled,
+                                        int intervalMinutes, int durationSeconds) {
+        if (pkg == null || pkg.isEmpty()) {
+            return;
+        }
+        String key = PolicyKey.of(pkg, userId);
+        if (!enabled) {
+            getSafeSettings().scheduledThawIntervalApps.remove(key);
+            getSafeSettings().scheduledThawDurationApps.remove(key);
+            return;
+        }
+        int clampedInterval = Math.max(SCHEDULED_THAW_INTERVAL_MIN_MINUTES,
+                Math.min(SCHEDULED_THAW_INTERVAL_MAX_MINUTES, intervalMinutes));
+        int clampedDuration = Math.max(SCHEDULED_THAW_DURATION_MIN_SECONDS,
+                Math.min(SCHEDULED_THAW_DURATION_MAX_SECONDS, durationSeconds));
+        getSafeSettings().scheduledThawIntervalApps.put(key, clampedInterval);
+        getSafeSettings().scheduledThawDurationApps.put(key, clampedDuration);
     }
 
     public static void setBackgroundOomAdj(String pkg, int userId, int adj) {

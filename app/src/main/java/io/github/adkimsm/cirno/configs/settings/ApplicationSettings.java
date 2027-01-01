@@ -20,6 +20,10 @@ public class ApplicationSettings {
     public Map<String, Boolean> batteryOptimizationApps = new HashMap<>();
     // 按应用覆盖推送唤醒冻结延迟（秒，1-120）；无条目 = 跟随全局 pushWakeFreezeDelay
     public Map<String, Integer> pushWakeFreezeDelayApps = new HashMap<>();
+    // 按应用定时解冻：key 存在即启用，value 为冻结后到临时解冻的间隔（分钟）
+    public Map<String, Integer> scheduledThawIntervalApps = new HashMap<>();
+    // 按应用定时解冻的临时解冻时长（秒）；无条目用默认 30 秒
+    public Map<String, Integer> scheduledThawDurationApps = new HashMap<>();
 
     public static ApplicationSettings ensureInitialized(ApplicationSettings settings) {
         ApplicationSettings target = settings == null ? new ApplicationSettings() : settings;
@@ -37,6 +41,8 @@ public class ApplicationSettings {
         if (target.backgroundOomAdjApps == null) target.backgroundOomAdjApps = new HashMap<>();
         if (target.batteryOptimizationApps == null) target.batteryOptimizationApps = new HashMap<>();
         if (target.pushWakeFreezeDelayApps == null) target.pushWakeFreezeDelayApps = new HashMap<>();
+        if (target.scheduledThawIntervalApps == null) target.scheduledThawIntervalApps = new HashMap<>();
+        if (target.scheduledThawDurationApps == null) target.scheduledThawDurationApps = new HashMap<>();
 
         return target;
     }

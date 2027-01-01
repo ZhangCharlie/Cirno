@@ -647,8 +647,7 @@ public final class LocationEvidence {
                             continue;
                         if (snapshot.active() && !hasLiveOwnerLocked(record)) continue;
                     }
-                    boolean allowed = AppConfigs.isLocationUseAllowed(record.getPackageName(), record.getUserId())
-                            && !AppConfigs.isBlackApp(record.getPackageName(), record.getUserId());
+                    boolean allowed = AppConfigs.isLocationUseAllowed(record.getPackageName(), record.getUserId());
                     if (allowed && isExempt(record)) {
                         FreezerHandler.sendLocationFreezeMessage(record,
                                 snapshot.expiresAt() == Long.MAX_VALUE ? Long.MAX_VALUE : remainingMs(record),

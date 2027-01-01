@@ -606,8 +606,7 @@ public final class RecordingEvidence {
                                 && entry.owner.record() == record && current(entry.owner)
                                 && entry.deadline() > now());
                     }
-                    if (live && isExempt(record)
-                            && !AppConfigs.isBlackApp(record.getPackageName(), record.getUserId())) {
+                    if (live && isExempt(record)) {
                         FreezerService.thaw(record, "录音使用");
                         FreezerHandler.sendTemporaryFreezeMessage(record, remainingMs(record), "录音复检");
                     } else {

@@ -83,7 +83,10 @@ public class ConfigFileObserver extends FileObserver {
                     FreezerService.freezeRecords(frozenRecords, switchReason);
                 });
             }
-            FreezerHandler.handler.post(() -> FreezerService.thawExemptFrozenRecords("配置变更豁免解冻"));
+            FreezerHandler.handler.post(() -> {
+                FreezerService.thawExemptFrozenRecords("配置变更豁免解冻");
+                io.github.adkimsm.cirno.services.ScheduledThawService.reconcile();
+            });
             BatteryOptimizationService.requestSync(0);
             NetworkSpeedMonitor.onConfigurationChanged();
             ReKernel.syncMonitorNetApps();

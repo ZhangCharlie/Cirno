@@ -173,8 +173,7 @@ public final class AudioPlaybackEvidence {
     }
 
     private static boolean audioAllowed(AppRecord record) {
-        return AppConfigs.isBackgroundPlayAllowed(record.getPackageName(), record.getUserId())
-                && !AppConfigs.isBlackApp(record.getPackageName(), record.getUserId());
+        return AppConfigs.isBackgroundPlayAllowed(record.getPackageName(), record.getUserId());
     }
 
     public static boolean isCurrentActive(AppRecord record,

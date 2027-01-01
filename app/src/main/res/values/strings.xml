@@ -9,8 +9,8 @@
   <string name="app_info">App Info</string>
   <string name="frozen_info">Frozen Info</string>
   <string name="white_app">Whitelist</string>
-  <string name="builtin_whitelist_summary">Cirno built-in whitelist</string>
-  <string name="builtin_whitelist_blacklist_blocked">Built-in whitelist app, enabling blacklist will force freeze</string>
+  <string name="black_app_summary">System apps are not frozen by default; blacklist allows freezing</string>
+  <string name="white_app_summary">Never freeze</string>
   <string name="whitelist_exemption_blocked">Whitelist is enabled, cannot enable exemption</string>
   <string name="black_app">Blacklist</string>
   <string name="direct_app">Force freeze</string>
@@ -40,6 +40,10 @@
   <string name="push_wake_freeze_delay_app">App push wake freeze delay</string>
   <string name="push_wake_freeze_delay_follow_global">Follow global</string>
   <string name="push_wake_freeze_delay_update_failed">Failed to update push wake freeze delay</string>
+  <string name="scheduled_thaw">Scheduled thaw</string>
+  <string name="scheduled_thaw_interval">Thaw interval after freeze</string>
+  <string name="scheduled_thaw_duration">Temporary thaw duration</string>
+  <string name="scheduled_thaw_update_failed">Failed to update scheduled thaw</string>
   <string name="log_level">Log Level</string>
   <string name="log_all">All</string>
   <string name="log_close">Close</string>
