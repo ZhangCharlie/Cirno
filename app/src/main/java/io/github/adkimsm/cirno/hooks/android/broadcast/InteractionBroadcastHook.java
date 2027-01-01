@@ -502,6 +502,17 @@ public final class InteractionBroadcastHook extends MethodHook {
         return null;
     }
 
+    static boolean allowsManifestDelivery(Object record, ResolveInfo resolveInfo) {
+        if (queuedSize == 0) return false;
+        synchronized (QUEUED) {
+            var value = QUEUED.get(record);
+            if (value == null) return false;
+            var delivery = value.delivery(resolveInfo);
+            return delivery != null && !delivery.terminal && delivery.registered == null
+                    && value.current() && delivery.current(value.send);
+        }
+    }
+
     static boolean matchesDeliveryReceiver(List<?> receivers, Object filter, int index) {
         return index < 0 ? containsRegistration(receivers, filter)
                 : index < receivers.size() && receivers.get(index) == filter;

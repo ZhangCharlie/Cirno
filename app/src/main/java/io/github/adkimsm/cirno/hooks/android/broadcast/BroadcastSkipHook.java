@@ -1,13 +1,17 @@
 package io.github.adkimsm.cirno.hooks.android.broadcast;
 
 import android.content.Intent;
+import android.content.pm.ResolveInfo;
 import android.os.Build;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.List;
 
+import io.github.adkimsm.cirno.GlobalVars;
 import io.github.adkimsm.cirno.configs.checkers.AppConfigs;
+import io.github.adkimsm.cirno.entity.AppRecord;
+import io.github.adkimsm.cirno.services.AppService;
 import io.github.adkimsm.cirno.framework.HookTarget;
 import io.github.adkimsm.cirno.framework.MethodHook;
 import io.github.adkimsm.cirno.log.Log;
@@ -111,7 +115,49 @@ public class BroadcastSkipHook extends MethodHook {
                 }
 
                 Object filter = callback.getArg(1);
-                if (filter == null || (samsungAndroid17 && (broadcastFilter == null || !broadcastFilter.isInstance(filter)))) {
+                if (filter == null) {
+                    return;
+                }
+
+                Intent intent0 = (Intent) (intentField != null
+                        ? intentField.get(record)
+                        : CakeReflection.getObjectField(record, "intent"));
+                String action0 = intent0 == null ? null : intent0.getAction();
+
+                // 清单接收器（ResolveInfo）：此前直接放行，广播 oneway binder
+                // 投递到冻结进程队列堆积，队列满后 RemoteException，
+                // 系统以 Can't deliver broadcast (UNDELIVERED_BROADCAST) 杀进程
+                // （头条 03:46 实证）。冻结时跳过；推送/FairMemory 先同步解冻再放行；
+                // 已验证的交互发送（通知点击/媒体键）放行，由恢复路径解冻。
+                if (filter instanceof ResolveInfo resolveInfo) {
+                    if (resolveInfo.activityInfo == null) return;
+                    String pkg = resolveInfo.activityInfo.packageName;
+                    int userId = CakeReflection.getIntField(record, "userId");
+                    if (AppConfigs.isAutostartBlocked(pkg, userId)) {
+                        callback.result = "Skipping deliver [Cirno]: autostart blocked";
+                        return;
+                    }
+                    AppRecord appRecord = AppService.peek(pkg, userId);
+                    if (appRecord == null || !appRecord.isFrozen()) return;
+                    if (InteractionBroadcastHook.allowsManifestDelivery(record, resolveInfo)) return;
+                    if (isPushBroadcast(action0)) {
+                        FreezerService.temporaryUnfreezeIfNeed(appRecord,
+                                FreezerService.REASON_MESSAGE_PUSH,
+                                1000L * AppConfigs.getPushWakeFreezeDelay(pkg, userId,
+                                        GlobalVars.globalSettings.pushWakeFreezeDelay));
+                        return;
+                    }
+                    if (isFairMemoryBroadcast(action0)) {
+                        FreezerService.temporaryUnfreezeIfNeed(appRecord,
+                                "FairMemory广播(" + action0 + ")",
+                                FAIR_MEMORY_UNFREEZE_INTERVAL_MS);
+                        return;
+                    }
+                    callback.result = "Skipping deliver [Cirno]: frozen process (manifest)";
+                    return;
+                }
+
+                if (samsungAndroid17 && (broadcastFilter == null || !broadcastFilter.isInstance(filter))) {
                     return;
                 }
 
@@ -167,6 +213,12 @@ public class BroadcastSkipHook extends MethodHook {
     @Override
     public int getMinVersion() {
         return Build.VERSION_CODES.UPSIDE_DOWN_CAKE;
+    }
+
+    private static boolean isPushBroadcast(String action) {
+        return action != null && (action.endsWith(".android.c2dm.intent.RECEIVE")
+                || action.equals("org.unifiedpush.android.connector.MESSAGE")
+                || action.equals("com.meizu.flyme.push.intent.MESSAGE"));
     }
 
     private static boolean isFairMemoryBroadcast(String action) {
