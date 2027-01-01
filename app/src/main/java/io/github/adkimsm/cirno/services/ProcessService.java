@@ -263,6 +263,8 @@ public class ProcessService {
                         FreezerHandler.cancelNotificationWait(appRecord.getAppState());
                         appRecord.reset();
                     }
+                    io.github.adkimsm.cirno.hooks.android.activity.ActivityStatsHook.clearForApp(
+                            appRecord.getPackageName(), appRecord.getUserId());
                     AudioPlaybackEvidence.forget(appRecord);
                 } else {
                     appRecord.setFrozen(hasFrozenProcess(appRecord));
@@ -297,6 +299,15 @@ public class ProcessService {
                 return true;
         }
         return false;
+    }
+
+    public static void clearForHotReload() {
+        synchronized (lock) {
+            PROCESS_NAME_MAP.clear();
+            PID_MAP.clear();
+            processNameField = null;
+            uidField = null;
+        }
     }
 
     public static ProcessRecord getProcessRecord(Object record) {

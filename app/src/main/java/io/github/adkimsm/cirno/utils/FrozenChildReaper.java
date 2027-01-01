@@ -58,6 +58,13 @@ final class FrozenChildReaper {
         }
     }
 
+    static void clearForHotReload() {
+        TOUCHED_FROZEN_UIDS.clear();
+        synchronized (SEED_LOCK) {
+            seededFromCgroups = false;
+        }
+    }
+
     private static boolean isUidTouched(int uid) {
         ensureTouchedUidsSeeded();
         return TOUCHED_FROZEN_UIDS.contains(uid);
@@ -100,7 +107,7 @@ final class FrozenChildReaper {
         if (!isUidTouched(uid) && !FrozenRW.hasRecordedMove(leaderPid)) {
             return;
         }
-        Handlers.cgroup.post(() -> {
+        Handlers.postCgroup(() -> {
             try {
                 int rescued = rescueFrozenChildren(
                         uid,

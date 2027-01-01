@@ -10,19 +10,17 @@ import java.util.Map;
 import java.util.Set;
 
 public class AppState {
-    // activities = RESUMED 的 Activity token；pausedActivities = PAUSED 但窗口仍可见
-    // （画中画/分屏/半透明覆盖）的 token。PAUSED 且窗口不可见不算前台：
-    // 栈内非顶层 Activity 可能长期停在 PAUSED 不发 STOPPED（今日头条 MainActivity
-    // 被 TikTokActivity 覆盖后切后台即如此），旧逻辑把 PAUSED 一律算可见会卡死前台。
-    private final Set<IBinder> activities = new HashSet<>();
-    private final Set<IBinder> pausedActivities = new HashSet<>();
-    private final Set<IBinder> locationListeners = new HashSet<>();
-    private final Set<Integer> interfaceIds = new HashSet<>();
-    private final Set<Integer> recordingIds = new HashSet<>();
-    private final Set<String> cameraIds = new HashSet<>();
-    private final Set<IBinder> windowTokens = new HashSet<>();
-    private final Set<IBinder> appVisibleWindowTokens = new HashSet<>();
-    private final Set<IBinder> appOpVisibleWindowTokens = new HashSet<>();
+    // activities = RESUMED token；pausedActivities = PAUSED 但窗口仍可见 token。
+    // PAUSED 且窗口不可见不算前台（栈内非顶层长期 PAUSED 不发 STOPPED 会卡死前台）。
+    private Set<IBinder> activities;
+    private Set<IBinder> pausedActivities;
+    private Set<IBinder> locationListeners;
+    private Set<Integer> interfaceIds;
+    private Set<Integer> recordingIds;
+    private Set<String> cameraIds;
+    private Set<IBinder> windowTokens;
+    private Set<IBinder> appVisibleWindowTokens;
+    private Set<IBinder> appOpVisibleWindowTokens;
     private volatile boolean visible = false;
     private volatile boolean location = false;
     private volatile boolean audio = false;
@@ -64,7 +62,8 @@ public class AppState {
     }
 
     private boolean updateVisibleLocked() {
-        boolean now = !activities.isEmpty() || !pausedActivities.isEmpty();
+        boolean now = (activities != null && !activities.isEmpty())
+                || (pausedActivities != null && !pausedActivities.isEmpty());
         boolean changed = now != visible;
         visible = now;
         return changed;
@@ -74,7 +73,8 @@ public class AppState {
     public synchronized boolean addActivity(IBinder activity) {
         if (activity == null)
             return false;
-        pausedActivities.remove(activity);
+        if (pausedActivities != null) pausedActivities.remove(activity);
+        if (activities == null) activities = new HashSet<>(2);
         activities.add(activity);
         return updateVisibleLocked();
     }
@@ -86,11 +86,13 @@ public class AppState {
     public synchronized boolean pauseActivity(IBinder activity, boolean windowVisible) {
         if (activity == null)
             return false;
-        activities.remove(activity);
-        if (windowVisible)
+        if (activities != null) activities.remove(activity);
+        if (windowVisible) {
+            if (pausedActivities == null) pausedActivities = new HashSet<>(2);
             pausedActivities.add(activity);
-        else
+        } else if (pausedActivities != null) {
             pausedActivities.remove(activity);
+        }
         return updateVisibleLocked();
     }
 
@@ -100,7 +102,7 @@ public class AppState {
      * 返回 visible 是否发生跃迁。
      */
     public synchronized boolean reconcilePausedActivity(IBinder activity, boolean windowVisible) {
-        if (activity == null || !pausedActivities.contains(activity))
+        if (activity == null || pausedActivities == null || !pausedActivities.contains(activity))
             return false;
         if (!windowVisible)
             pausedActivities.remove(activity);
@@ -108,35 +110,43 @@ public class AppState {
     }
 
     public synchronized boolean hasPausedActivity(IBinder activity) {
-        return activity != null && pausedActivities.contains(activity);
+        return activity != null && pausedActivities != null && pausedActivities.contains(activity);
     }
 
     public synchronized java.util.List<IBinder> pausedActivityTokens() {
-        return new ArrayList<>(pausedActivities);
+        return pausedActivities == null ? new ArrayList<>() : new ArrayList<>(pausedActivities);
     }
 
     /** ACTIVITY_STOPPED/DESTROYED：从两个集合都移除。返回 visible 是否跃迁。 */
     public synchronized boolean removeActivity(IBinder activity) {
         if (activity == null)
             return false;
-        activities.remove(activity);
-        pausedActivities.remove(activity);
+        if (activities != null) activities.remove(activity);
+        if (pausedActivities != null) pausedActivities.remove(activity);
         return updateVisibleLocked();
     }
 
     public synchronized void replaceLocationSnapshot(Set<IBinder> listeners, boolean active) {
-        locationListeners.clear();
-        locationListeners.addAll(listeners);
+        if (listeners == null || listeners.isEmpty()) {
+            locationListeners = null;
+        } else {
+            locationListeners = new HashSet<>(listeners);
+        }
         location = active;
     }
 
     public synchronized boolean replaceAudioSnapshot(Set<Integer> activeInterfaceIds,
             boolean active) {
-        Set<Integer> activeIds = activeInterfaceIds == null
-                ? Set.of() : new HashSet<>(activeInterfaceIds);
-        boolean changed = !interfaceIds.equals(activeIds) || audio != active;
-        interfaceIds.clear();
-        interfaceIds.addAll(activeIds);
+        boolean changed;
+        if (activeInterfaceIds == null || activeInterfaceIds.isEmpty()) {
+            boolean idsChanged = interfaceIds != null && !interfaceIds.isEmpty();
+            changed = idsChanged || audio != active;
+            interfaceIds = null;
+        } else {
+            Set<Integer> activeIds = new HashSet<>(activeInterfaceIds);
+            changed = !activeIds.equals(interfaceIds) || audio != active;
+            interfaceIds = activeIds;
+        }
         audio = active;
         if (active) {
             audioStop = AudioStop.NONE;
@@ -198,52 +208,79 @@ public class AppState {
     }
 
     public synchronized void replaceRecordingSnapshot(Set<Integer> ids, boolean active) {
-        recordingIds.clear();
-        recordingIds.addAll(ids);
+        if (ids == null || ids.isEmpty()) {
+            recordingIds = null;
+        } else {
+            recordingIds = new HashSet<>(ids);
+        }
         recording = active;
     }
 
     public synchronized boolean addCameraId(String cameraId) {
-        if (cameraId == null || !cameraIds.add(cameraId) || camera)
+        if (cameraId == null)
+            return false;
+        if (cameraIds == null)
+            cameraIds = new HashSet<>(2);
+        if (!cameraIds.add(cameraId) || camera)
             return false;
         camera = true;
         return true;
     }
 
     public synchronized boolean removeCameraId(String cameraId) {
-        if (cameraId == null || !cameraIds.remove(cameraId) || !cameraIds.isEmpty() || !camera)
+        if (cameraId == null || cameraIds == null || !cameraIds.remove(cameraId) || !cameraIds.isEmpty())
+            return false;
+        cameraIds = null;
+        if (!camera)
             return false;
         camera = false;
         return true;
     }
 
     public synchronized boolean clearCameraIds() {
-        if (cameraIds.isEmpty() && !camera)
+        if ((cameraIds == null || cameraIds.isEmpty()) && !camera)
             return false;
-        cameraIds.clear();
+        cameraIds = null;
         camera = false;
         return true;
     }
 
     public synchronized boolean addWindowToken(IBinder token, boolean appVisible,
             boolean appOpVisible) {
-        if (token == null || !windowTokens.add(token))
+        if (token == null)
             return false;
-        if (appVisible)
+        if (windowTokens == null)
+            windowTokens = new HashSet<>(2);
+        if (!windowTokens.add(token))
+            return false;
+        if (appVisible) {
+            if (appVisibleWindowTokens == null)
+                appVisibleWindowTokens = new HashSet<>(2);
             appVisibleWindowTokens.add(token);
-        if (appOpVisible)
+        }
+        if (appOpVisible) {
+            if (appOpVisibleWindowTokens == null)
+                appOpVisibleWindowTokens = new HashSet<>(2);
             appOpVisibleWindowTokens.add(token);
+        }
         boolean wasOverlay = overlay;
         updateOverlayState();
         return !wasOverlay && overlay;
     }
 
     public synchronized boolean setWindowAppVisibility(IBinder token, boolean visible) {
-        if (token == null || !windowTokens.contains(token))
+        if (token == null || windowTokens == null || !windowTokens.contains(token))
             return false;
-        boolean changed = visible
-                ? appVisibleWindowTokens.add(token)
-                : appVisibleWindowTokens.remove(token);
+        boolean changed;
+        if (visible) {
+            if (appVisibleWindowTokens == null)
+                appVisibleWindowTokens = new HashSet<>(2);
+            changed = appVisibleWindowTokens.add(token);
+        } else {
+            changed = appVisibleWindowTokens != null && appVisibleWindowTokens.remove(token);
+            if (changed && appVisibleWindowTokens.isEmpty())
+                appVisibleWindowTokens = null;
+        }
         if (!changed)
             return false;
         boolean wasOverlay = overlay;
@@ -252,11 +289,18 @@ public class AppState {
     }
 
     public synchronized boolean setWindowAppOpVisibility(IBinder token, boolean visible) {
-        if (token == null || !windowTokens.contains(token))
+        if (token == null || windowTokens == null || !windowTokens.contains(token))
             return false;
-        boolean changed = visible
-                ? appOpVisibleWindowTokens.add(token)
-                : appOpVisibleWindowTokens.remove(token);
+        boolean changed;
+        if (visible) {
+            if (appOpVisibleWindowTokens == null)
+                appOpVisibleWindowTokens = new HashSet<>(2);
+            changed = appOpVisibleWindowTokens.add(token);
+        } else {
+            changed = appOpVisibleWindowTokens != null && appOpVisibleWindowTokens.remove(token);
+            if (changed && appOpVisibleWindowTokens.isEmpty())
+                appOpVisibleWindowTokens = null;
+        }
         if (!changed)
             return false;
         boolean wasOverlay = overlay;
@@ -265,16 +309,24 @@ public class AppState {
     }
 
     public synchronized boolean removeWindowToken(IBinder token) {
-        if (token == null || !windowTokens.remove(token))
+        if (token == null || windowTokens == null || !windowTokens.remove(token))
             return false;
-        appVisibleWindowTokens.remove(token);
-        appOpVisibleWindowTokens.remove(token);
+        if (windowTokens.isEmpty())
+            windowTokens = null;
+        if (appVisibleWindowTokens != null && appVisibleWindowTokens.remove(token) && appVisibleWindowTokens.isEmpty())
+            appVisibleWindowTokens = null;
+        if (appOpVisibleWindowTokens != null && appOpVisibleWindowTokens.remove(token) && appOpVisibleWindowTokens.isEmpty())
+            appOpVisibleWindowTokens = null;
         boolean wasOverlay = overlay;
         updateOverlayState();
         return wasOverlay && !overlay;
     }
 
     private void updateOverlayState() {
+        if (appVisibleWindowTokens == null || appOpVisibleWindowTokens == null) {
+            overlay = false;
+            return;
+        }
         for (IBinder token : appVisibleWindowTokens) {
             if (appOpVisibleWindowTokens.contains(token)) {
                 overlay = true;
@@ -324,12 +376,12 @@ public class AppState {
 
     public synchronized Map<String, Object> saveState() {
         HashMap<String, Object> state = new HashMap<>();
-        state.put("activities", new ArrayList<>(activities));
-        state.put("pausedActivities", new ArrayList<>(pausedActivities));
-        state.put("cameraIds", new ArrayList<>(cameraIds));
-        state.put("windowTokens", new ArrayList<>(windowTokens));
-        state.put("appVisibleWindowTokens", new ArrayList<>(appVisibleWindowTokens));
-        state.put("appOpVisibleWindowTokens", new ArrayList<>(appOpVisibleWindowTokens));
+        state.put("activities", copySet(activities));
+        state.put("pausedActivities", copySet(pausedActivities));
+        state.put("cameraIds", copySet(cameraIds));
+        state.put("windowTokens", copySet(windowTokens));
+        state.put("appVisibleWindowTokens", copySet(appVisibleWindowTokens));
+        state.put("appOpVisibleWindowTokens", copySet(appOpVisibleWindowTokens));
         state.put("visible", visible);
         if (audioStop != AudioStop.NONE) {
             state.put("pendingAudioStop", true);
@@ -342,38 +394,49 @@ public class AppState {
         return state;
     }
 
+    private static <T> List<T> copySet(Set<T> set) {
+        return set == null || set.isEmpty() ? List.of() : new ArrayList<>(set);
+    }
+
     public synchronized void restoreState(Object savedState) {
         if (!(savedState instanceof Map<?, ?> state))
             return;
 
-        activities.clear();
-        pausedActivities.clear();
-        locationListeners.clear();
-        interfaceIds.clear();
-        recordingIds.clear();
-        cameraIds.clear();
-        windowTokens.clear();
-        appVisibleWindowTokens.clear();
-        appOpVisibleWindowTokens.clear();
+        activities = null;
+        pausedActivities = null;
+        locationListeners = null;
+        interfaceIds = null;
+        recordingIds = null;
+        cameraIds = null;
+        windowTokens = null;
+        appVisibleWindowTokens = null;
+        appOpVisibleWindowTokens = null;
 
         for (Object value : getList(state, "activities")) {
-            if (value instanceof IBinder)
+            if (value instanceof IBinder) {
+                if (activities == null)
+                    activities = new HashSet<>(2);
                 activities.add((IBinder) value);
+            }
         }
         for (Object value : getList(state, "pausedActivities")) {
             if (value instanceof IBinder)
+                if (pausedActivities == null) pausedActivities = new HashSet<>(2);
                 pausedActivities.add((IBinder) value);
         }
         for (Object value : getList(state, "cameraIds")) {
-            if (value instanceof String)
+            if (value instanceof String) {
+                if (cameraIds == null)
+                    cameraIds = new HashSet<>(2);
                 cameraIds.add((String) value);
+            }
         }
         // Window visibility is owned by WindowManagerService and must be re-established by fresh
         // addWindow()/setViewVisibility()/AppOps callbacks after a hot reload. Restoring old
         // tokens or visibility flags could grant an exemption before a window is visible.
-        // visible 只由 token 集合派生，不信任旧布尔值：集合为空却 visible=true
-        // 会让应用永久卡在「应用前台」不冻结。
-        visible = !activities.isEmpty() || !pausedActivities.isEmpty();
+        // visible 只由 token 集合派生，不信任旧布尔值
+        visible = (activities != null && !activities.isEmpty())
+                || (pausedActivities != null && !pausedActivities.isEmpty());
         // Rebuild from live provider registrations, including death recipients, after reload.
         location = false;
         // Audio exemptions are rebuilt from live platform snapshots after reload.
@@ -384,7 +447,7 @@ public class AppState {
                 ? Math.max(0L, ((Number) savedDeadline).longValue()) : 0;
         // Rebuild from live recording states; old IDs/booleans are not trusted across reload.
         recording = false;
-        camera = getBoolean(state, "camera") || !cameraIds.isEmpty();
+        camera = getBoolean(state, "camera") || (cameraIds != null && !cameraIds.isEmpty());
         // Older versions only saved effective visibility. Do not infer either independent input
         // from that value; new visibility callbacks will reconcile restored windows.
         updateOverlayState();

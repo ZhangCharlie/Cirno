@@ -32,9 +32,9 @@ import io.github.adkimsm.cirno.ui.core.feature.backgroundOomAdjSelectedIndex
 import io.github.adkimsm.cirno.ui.core.feature.formatScheduledThawInterval
 import io.github.adkimsm.cirno.ui.core.feature.rememberAppConfigState
 import io.github.adkimsm.cirno.ui.core.utils.AnimatedExpand
+import io.github.adkimsm.cirno.ui.core.utils.AppContext
 import io.github.adkimsm.cirno.ui.core.utils.BackgroundManager
 import io.github.adkimsm.cirno.ui.core.utils.UiPrefs
-import io.github.adkimsm.cirno.ui.core.utils.WindowUtils
 import io.github.adkimsm.cirno.ui.core.utils.shouldShowSplitPane
 import io.github.adkimsm.cirno.ui.style.miuix.component.AdaptiveTopAppBar
 import io.github.adkimsm.cirno.ui.style.miuix.component.BackNavigationIcon
@@ -71,7 +71,7 @@ fun MiuixApplicationHome(
     val context = LocalContext.current
     val scrollBehavior = MiuixScrollBehavior()
     val isWideScreen = shouldShowSplitPane()
-    val holder = rememberAppConfigState(target, WindowUtils::showToast)
+    val holder = rememberAppConfigState(target, AppContext::showToast)
     val whitelistExemptionBlocked = stringResource(R.string.whitelist_exemption_blocked)
     var processQuery by rememberSaveable { mutableStateOf("") }
     var processSearchExpanded by rememberSaveable { mutableStateOf(false) }

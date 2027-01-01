@@ -15,7 +15,7 @@ public class AppRecord {
     private final String packageName;
     private final int userId;
     private final int uid;
-    private final ApplicationInfo applicationInfo;
+    private final int applicationFlags;
     private final List<ProcessRecord> processRecords = new CopyOnWriteArrayList<>();
     private volatile AppState appState;
     private volatile boolean frozen;
@@ -30,8 +30,12 @@ public class AppRecord {
         this.packageName = applicationInfo.packageName;
         this.userId = PKGUtils.getUserId(applicationInfo.uid);
         this.uid = applicationInfo.uid;
-        this.applicationInfo = applicationInfo;
+        this.applicationFlags = applicationInfo.flags;
         this.appState = new AppState();
+    }
+
+    public boolean isSystemApp() {
+        return PKGUtils.isSystemApp(uid, applicationFlags);
     }
 
     public boolean isSystem() {
@@ -48,10 +52,6 @@ public class AppRecord {
 
     public int getUid() {
         return uid;
-    }
-
-    public ApplicationInfo getApplicationInfo() {
-        return applicationInfo;
     }
 
     public List<ProcessRecord> getProcessRecords() {

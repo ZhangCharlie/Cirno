@@ -114,6 +114,10 @@ public class ReKernel {
             org.sakion.rekernel.ReKernel.eBPFunregisterListener();
         } catch (Throwable ignored) {
         }
+        try {
+            org.sakion.rekernel.ReKernel.shutdown();
+        } catch (Throwable ignored) {
+        }
         currentCategory = null;
         monitoredNetUids.clear();
     }
@@ -271,11 +275,11 @@ public class ReKernel {
         if (!isRunning()) {
             return;
         }
-        Handlers.rekernel.post(ReKernel::syncMonitorNetAppsOnHandler);
+        Handlers.postRekernel(ReKernel::syncMonitorNetAppsOnHandler);
     }
 
     private static void restoreMonitorNetApps() {
-        Handlers.rekernel.postDelayed(ReKernel::syncMonitorNetAppsOnHandler, 10_000L);
+        Handlers.postRekernelDelayed(ReKernel::syncMonitorNetAppsOnHandler, 10_000L);
     }
 
     private static void syncMonitorNetAppsOnHandler() {

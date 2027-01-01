@@ -29,12 +29,28 @@ public class ActivityStatsHook extends MethodHook {
     // PAUSED 时窗口可见性可能还在过渡（切后台动画/半透明覆盖），延迟对账兜底：
     // 栈内非顶层 Activity 可能长期 PAUSED 不发 STOPPED，只靠 STOPPED 清前台会卡死。
     private static final long PAUSED_RECONCILE_DELAY_MS = 2000;
-    private final Map<IBinder, ActivityRecord> activityRecords = new ConcurrentHashMap<>();
+    private static final Map<IBinder, ActivityRecord> ACTIVITY_RECORDS = new ConcurrentHashMap<>();
     private volatile Method isVisibleMethod;
     private volatile boolean isVisibleMethodResolved;
 
     public ActivityStatsHook(ClassLoader classLoader) {
         super(classLoader);
+    }
+
+    public static void clearForApp(String packageName, int userId) {
+        if (packageName == null || ACTIVITY_RECORDS.isEmpty())
+            return;
+        ACTIVITY_RECORDS.values().removeIf(
+                record -> record.getUserId() == userId && packageName.equals(record.getPackageName()));
+    }
+
+    public static void clearAll() {
+        ACTIVITY_RECORDS.clear();
+    }
+
+    @Override
+    protected void onUnhooked() {
+        clearAll();
     }
 
     private static boolean isTrackedEvent(int event) {
@@ -94,7 +110,7 @@ public class ActivityStatsHook extends MethodHook {
                 return;
             boolean changed = false;
             for (IBinder pausedToken : state.pausedActivityTokens()) {
-                ActivityRecord pausedRecord = activityRecords.get(pausedToken);
+                ActivityRecord pausedRecord = ACTIVITY_RECORDS.get(pausedToken);
                 boolean windowVisible = pausedRecord != null
                         && isWindowVisible(pausedRecord.getInstance());
                 changed |= state.reconcilePausedActivity(pausedToken, windowVisible);
@@ -144,10 +160,10 @@ public class ActivityStatsHook extends MethodHook {
                     boolean paused = event == UsageEvents.Event.ACTIVITY_PAUSED;
                     ActivityRecord activityRecord;
                     if (resumed || paused) {
-                        activityRecord = activityRecords.computeIfAbsent(token,
+                        activityRecord = ACTIVITY_RECORDS.computeIfAbsent(token,
                                 k -> new ActivityRecord(activityObject));
                     } else {
-                        activityRecord = activityRecords.remove(token);
+                        activityRecord = ACTIVITY_RECORDS.remove(token);
                         if (activityRecord == null) {
                             // RESUMED 可能在 hook 就绪前发生、map 里没记录：
                             // 不能直接 return，否则 token 残留在 visible 集合里卡死前台。

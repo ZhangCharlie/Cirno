@@ -59,6 +59,7 @@ public class HookInit extends XposedModule {
     @Override
     public void onModuleLoaded(@NonNull ModuleLoadedParam param) {
         processName = param.getProcessName();
+        GlobalVars.fileLogEnabled = PROCESS_SYSTEM_SERVER.equals(processName);
         int apiVersion = getApiVersion();
         unsupportedXposedApi = apiVersion < MIN_XPOSED_API;
         if (unsupportedXposedApi) {
@@ -145,11 +146,18 @@ public class HookInit extends XposedModule {
         XposedInstance.clearModule();
         CakeHooker.clearXposedModule();
         CakeHooker.clearHostClassLoader();
+        io.github.adkimsm.cirno.reflect.CakeReflection.clearCaches();
+        GlobalVars.classLoader = null;
+        GlobalVars.globalSettings = null;
+        GlobalVars.applicationSettings = null;
+        hostClassLoader = null;
         return true;
     }
 
     @Override
     public void onHotReloaded(@NonNull HotReloadedParam param) {
+        GlobalVars.fileLogEnabled = param.isSystemServer()
+                || PROCESS_SYSTEM_SERVER.equals(param.getProcessName());
         XposedInstance.setModule(this);
         CakeHooker.setXposedModule(this);
 
@@ -198,6 +206,7 @@ public class HookInit extends XposedModule {
             thawCurrentInputMethod();
             FreezerService.thawExemptFrozenRecords("热重载豁免解冻");
             io.github.adkimsm.cirno.services.ScheduledThawService.reconcile();
+            FreezerService.syncVendorNetworkMonitor();
             if (processesRecovered && stateRecovered) AndroidHooks.completeComponentStartRecovery();
             MonitorBinderHub.refreshForHotReload();
             return;

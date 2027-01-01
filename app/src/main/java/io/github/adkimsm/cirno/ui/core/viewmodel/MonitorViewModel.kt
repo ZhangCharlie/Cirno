@@ -45,23 +45,22 @@ class MonitorViewModel : ViewModel() {
         _search.value = query
     }
 
-    fun getMonitorApps(showLoading: Boolean = true) {
-        if (monitorAppsJob?.isActive == true) {
-            return
-        }
-        // 已加载过后永不整页 loading：静默刷新保留现有列表，
-        // 新数据回来后原地替换（_filterApps 只在取数完成后赋值，不清空）。
+    fun getMonitorApps(showLoading: Boolean = true): Job {
+        monitorAppsJob?.takeIf { it.isActive }?.let { return it }
         if (showLoading && !_hasLoadedOnce.value) {
             _updatedApps.value = false
         }
-        monitorAppsJob = viewModelScope.launch {
-            val apps = withContext(Dispatchers.IO) {
-                PackageUtils.getFrozenApplication(AppContext.context)
+        return viewModelScope.launch {
+            try {
+                val apps = withContext(Dispatchers.IO) {
+                    PackageUtils.getFrozenApplication(AppContext.context)
+                }
+                _filterApps.value = apps
+                _hasLoadedOnce.value = true
+            } finally {
+                _updatedApps.value = true
             }
-            _filterApps.value = apps
-            _hasLoadedOnce.value = true
-            _updatedApps.value = true
-        }
+        }.also { monitorAppsJob = it }
     }
 
     init {

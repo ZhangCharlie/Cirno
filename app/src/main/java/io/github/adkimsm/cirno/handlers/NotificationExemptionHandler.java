@@ -40,6 +40,11 @@ public final class NotificationExemptionHandler {
 
     public static void stopForHotReload() {
         ready = false;
+        serviceClassLoader = null;
+        exemptApps = Set.of();
+        notificationService = null;
+        snapshotFailed = false;
+        REFRESH_QUEUED.set(false);
         Handlers.notification.removeCallbacks(REFRESH);
     }
 
@@ -146,7 +151,7 @@ public final class NotificationExemptionHandler {
     private static void onExemptionChanged(AppRecord record, boolean exempt) {
         String packageName = record.getPackageName();
         int userId = record.getUserId();
-        if (!ready || AppService.get(packageName, userId) != record) {
+        if (!ready || AppService.peek(packageName, userId) != record) {
             return;
         }
         if (isExempt(packageName, userId) != exempt) {
