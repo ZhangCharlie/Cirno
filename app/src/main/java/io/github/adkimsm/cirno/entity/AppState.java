@@ -25,6 +25,8 @@ public class AppState {
     private AudioStop audioStop = AudioStop.NONE;
     private long audioStopDeadlineUptime;
     private long temporaryFreezeUntil;
+    private long pendingFreezeWhen;
+    private boolean pendingFreezeTemporary;
     private volatile boolean recording = false;
     private volatile boolean camera = false;
     private volatile boolean overlay = false;
@@ -118,7 +120,25 @@ public class AppState {
     }
 
     public synchronized void setTemporaryFreezeUntil(long uptime) {
-        temporaryFreezeUntil = uptime;
+        // 临时解冻续期取最晚到期；0 是显式清除
+        temporaryFreezeUntil = uptime == 0 ? 0 : Math.max(temporaryFreezeUntil, uptime);
+    }
+
+    public synchronized void setPendingFreeze(long when, boolean temporary) {
+        pendingFreezeWhen = when;
+        pendingFreezeTemporary = temporary;
+    }
+
+    public synchronized long getPendingFreezeWhen() {
+        return pendingFreezeWhen;
+    }
+
+    public synchronized boolean isPendingFreezeTemporary() {
+        return pendingFreezeTemporary;
+    }
+
+    public synchronized long getTemporaryFreezeUntil() {
+        return temporaryFreezeUntil;
     }
 
     public synchronized boolean hasLaterTemporaryFreeze(long uptime, long delayMs) {

@@ -133,6 +133,7 @@ object AppListRepository {
                 bluetooth = AppConfigs.isBluetoothUseAllowed(packageName, userId)
                 scheduledThaw = AppConfigs.isScheduledThawEnabled(packageName, userId)
                 ignoreBinder = AppConfigs.isIgnoreBinder(packageName, userId)
+                amsBinderOverride = AppConfigs.isAmsBinderOverride(packageName, userId)
                 pushWakeDelayCustom = AppConfigs.getPushWakeFreezeDelayOverride(packageName, userId) != null
                 backgroundOomAdj = AppConfigs.getBackgroundOomAdj(packageName, userId)
                 processConfig = AppConfigs.getExcludedProcesses(packageName, userId).isNotEmpty()
@@ -185,7 +186,7 @@ object AppListRepository {
     private fun priority(app: AppItem): Int = when {
         app.white -> 0
         app.backgroundPlay || app.locationCheck != 0 || app.bluetooth || app.networkCheck
-            || app.networkSpeedEnabled || app.scheduledThaw || app.ignoreBinder
+            || app.networkSpeedEnabled || app.scheduledThaw || app.ignoreBinder || app.amsBinderOverride
             || app.pushWakeDelayCustom || app.processConfig || app.blockAutostart || app.idle
             || AppConfigs.isValidBackgroundOomAdj(app.backgroundOomAdj) -> 1
         app.black -> 2

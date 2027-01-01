@@ -81,6 +81,10 @@ fun MaterialApplicationHome(
     val locationCheckTitle = stringResource(R.string.location_check)
     val bluetoothCheckTitle = stringResource(R.string.bluetooth_check)
     val ignoreBinderTitle = stringResource(R.string.ignore_binder)
+    val ignoreAmsBinderTitle = stringResource(R.string.ignore_ams_binder)
+    val respondAmsBinderTitle = stringResource(R.string.respond_ams_binder)
+    val amsBinderRespondSummary = stringResource(R.string.ams_binder_app_respond_summary)
+    val amsBinderIgnoreSummary = stringResource(R.string.ams_binder_app_ignore_summary)
     val netReceiveTitle = stringResource(R.string.netreceive_unfreeze)
     val packetRequiredSummary = stringResource(R.string.packet_required_summary)
     val networkSpeedCheckTitle = stringResource(R.string.network_speed_check)
@@ -189,6 +193,17 @@ fun MaterialApplicationHome(
                             enabled = true,
                         ) {
                             holder.onIgnoreBinderChanged(it)
+                        }
+                        MaterialSwitchItem(
+                            icon = Icons.Rounded.Block,
+                            title = if (holder.globalIgnoreAmsBinder) respondAmsBinderTitle
+                                else ignoreAmsBinderTitle,
+                            summary = if (holder.globalIgnoreAmsBinder) amsBinderRespondSummary
+                                else amsBinderIgnoreSummary,
+                            checked = holder.amsBinderOverride,
+                            enabled = true,
+                        ) {
+                            holder.onAmsBinderOverrideChanged(it)
                         }
                         MaterialSwitchItem(
                             icon = Icons.Rounded.WifiTethering,

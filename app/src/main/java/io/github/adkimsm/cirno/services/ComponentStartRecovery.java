@@ -30,7 +30,7 @@ public final class ComponentStartRecovery {
     private ComponentStartRecovery() {}
 
     public static void start() {
-        FreezerHandler.handler.getLooper();
+        FreezerHandler.thawHandler.getLooper();
         synchronized (PENDING) { running = true; }
     }
 
@@ -86,7 +86,7 @@ public final class ComponentStartRecovery {
             batch.add(request);
             PENDING.put(owner, batch);
             boolean posted = false;
-            try { posted = FreezerHandler.handler.post(() -> recover(owner)); }
+            try { posted = FreezerHandler.thawHandler.post(() -> recover(owner)); }
             finally {
                 if (!posted) {
                     PENDING.remove(owner, batch);

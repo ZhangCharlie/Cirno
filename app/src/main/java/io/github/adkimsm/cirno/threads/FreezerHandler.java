@@ -12,13 +12,48 @@ import io.github.adkimsm.cirno.services.FreezerService;
 public class FreezerHandler {
     private static final int FREEZE = 0; // Also matches audio stop callbacks with the app token.
     static final int LOCATION_FREEZE = 1;
+    // 冻结队列：冻结/复检消息在此串行执行
     public static final Handler handler = new Handler(Handlers.makeLooper("Freezer"));
+    // 解冻队列：与冻结独立、前台优先级。解冻/恢复任务不排在冻结任务后面，
+    // 冻结执行慢（豁免复检、cgroup 写入）不堵解冻。同应用冻/解由
+    // synchronized(appRecord) 互斥，旧冻结消息执行前会复检豁免（含等待推送响应），
+    // 临时解冻会先 removeAppMessage 取消待冻结消息，不会误冻刚解冻的应用。
+    public static final Handler thawHandler = new Handler(Handlers.makeLooperForeground("Thaw"));
+
+    // 解冻任务去重：同应用同类待执行任务只保留一个（保留最早入队者，推送延迟最低；
+    // 临时解冻时长在执行时按当前配置计算，不存在旧参数覆盖新参数问题）。
+    // token 用注册表保证同一 key 是同一对象，hasCallbacks 才能命中。
+    private static final int THAW_WHAT = 0x7A57;
+    private static final java.util.concurrent.ConcurrentHashMap<String, Object> THAW_TOKENS =
+            new java.util.concurrent.ConcurrentHashMap<>();
+
+    public static boolean postThawTask(String key, Runnable task, boolean front) {
+        Object token = THAW_TOKENS.computeIfAbsent(key, k -> new Object());
+        synchronized (token) {
+            if (thawHandler.hasMessages(THAW_WHAT, token))
+                return false;
+            Message message = Message.obtain(thawHandler, task);
+            message.what = THAW_WHAT;
+            message.obj = token;
+            return front ? thawHandler.sendMessageAtFrontOfQueue(message)
+                    : thawHandler.sendMessage(message);
+        }
+    }
+
+    public static String thawKey(String kind, AppRecord record) {
+        return kind + ":" + record.getPackageName() + ":" + record.getUserId();
+    }
+
+    public static String thawKey(String kind, String packageName, int userId) {
+        return kind + ":" + packageName + ":" + userId;
+    }
 
     public static void removeAppMessage(AppRecord appRecord) {
         AppState state = appRecord.getAppState();
         synchronized (state) {
             if (appRecord.getAppState() != state) return;
             handler.removeCallbacksAndMessages(appRecord);
+            state.setPendingFreeze(0, false);
             state.setTemporaryFreezeUntil(0);
             // Removing queued messages does not erase an outstanding audio-stop obligation;
             // only new trusted playback, instance reset or the reached deadline may do that.
@@ -41,12 +76,32 @@ public class FreezerHandler {
         sendFreezeMessageIfAbsent(appRecord, delayMs, true, reason);
     }
 
+    /**
+     * 冻结任务带到期时间（uptime）。同应用只保留一个待执行冻结，合并口径：
+     * 任一为临时解冻复冻（保护窗）时取最晚到期，保护窗只续不缩；
+     * 两者都是普通冻结时取最早到期，不重复排队也不无谓推迟。
+     * 显式缩短路径（定位结束/服务结束/音频停播）走 sendFreezeMessageDelayed，
+     * 最新意图直接替换，不参与合并。
+     */
     private static void sendFreezeMessageIfAbsent(AppRecord appRecord, long delayMs, boolean temporary, String reason) {
         AppState state = appRecord.getAppState();
         synchronized (state) {
-            if (handler.hasMessages(FREEZE, appRecord) || handler.hasMessages(LOCATION_FREEZE, appRecord))
+            long now = SystemClock.uptimeMillis();
+            long when = now + Math.max(0L, delayMs);
+            boolean hasPending = handler.hasMessages(FREEZE, appRecord)
+                    || handler.hasMessages(LOCATION_FREEZE, appRecord);
+            if (hasPending && state.getPendingFreezeWhen() > now) {
+                long merged = (temporary || state.isPendingFreezeTemporary())
+                        ? Math.max(when, state.getPendingFreezeWhen())
+                        : Math.min(when, state.getPendingFreezeWhen());
+                if (merged == state.getPendingFreezeWhen())
+                    return;
+                postFreezeLocked(appRecord, state, FREEZE, merged,
+                        temporary || state.isPendingFreezeTemporary(), reason);
                 return;
-            long when = SystemClock.uptimeMillis() + Math.max(0L, delayMs);
+            }
+            if (hasPending)
+                return;
             postFreezeLocked(appRecord, state, FREEZE, when, temporary, reason);
         }
     }
@@ -110,7 +165,7 @@ public class FreezerHandler {
             long evidenceRevision) {
         if (appRecord == null || expectedState == null)
             return;
-        boolean posted = handler.post(() -> {
+        boolean posted = postThawTask(thawKey("audio", appRecord), () -> {
             if (appRecord.getAppState() == expectedState
                     && io.github.adkimsm.cirno.services.AudioPlaybackEvidence.isCurrentActive(
                             appRecord, expectedState, evidenceRevision)) {
@@ -136,7 +191,7 @@ public class FreezerHandler {
                     Log.e("音频解冻", error);
                 }
             }
-        });
+        }, false);
         if (posted) {
             io.github.adkimsm.cirno.services.AudioPlaybackDiagnostics.count(
                     io.github.adkimsm.cirno.services.AudioPlaybackDiagnostics.Counter.THAW_POSTED);
@@ -307,6 +362,7 @@ public class FreezerHandler {
         if (appRecord.getAppState() != state) return;
         handler.removeCallbacksAndMessages(appRecord);
         Message message = Message.obtain(handler, () -> {
+            state.setPendingFreeze(0, false);
             try {
                 FreezerService.freezer(appRecord, state, reason);
             } catch (Throwable error) {
@@ -316,6 +372,7 @@ public class FreezerHandler {
         message.what = what;
         message.obj = appRecord;
         boolean posted = handler.sendMessageAtTime(message, when);
+        state.setPendingFreeze(posted ? when : 0, posted && temporary);
         state.setTemporaryFreezeUntil(posted && temporary ? when : 0);
         if (!posted) {
             io.github.adkimsm.cirno.services.AudioPlaybackDiagnostics.count(

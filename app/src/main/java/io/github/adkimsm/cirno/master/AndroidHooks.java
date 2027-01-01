@@ -17,6 +17,7 @@ import io.github.adkimsm.cirno.hooks.android.alarms.AlarmManagerService;
 import io.github.adkimsm.cirno.hooks.android.anr.ANRErrorStateHook;
 import io.github.adkimsm.cirno.hooks.android.anr.ANRHelperHooks;
 import io.github.adkimsm.cirno.hooks.android.anr.ANRHook;
+import io.github.adkimsm.cirno.hooks.android.audio.AudioModeHook;
 import io.github.adkimsm.cirno.hooks.android.audio.AudioStateHook;
 import io.github.adkimsm.cirno.hooks.android.audio.PlayerBanHook;
 import io.github.adkimsm.cirno.hooks.android.audio.SendMediaButtonHook;
@@ -155,6 +156,7 @@ public class AndroidHooks {
         LocationEvidence.start(Build.VERSION.SDK_INT);
         io.github.adkimsm.cirno.services.BluetoothEvidence.start();
         io.github.adkimsm.cirno.services.RecordingEvidence.start();
+        io.github.adkimsm.cirno.services.CallEvidence.start();
 
         // Config
         sFileObserver = new ConfigFileObserver();
@@ -176,6 +178,8 @@ public class AndroidHooks {
         new KillProcessGroupHook(classLoader).install();
         // Audio
         new AudioStateHook(classLoader).install();
+        // VoIP 通话识别（微信/QQ/Telegram setMode MODE_IN_COMMUNICATION）
+        new AudioModeHook(classLoader).install();
         new PlayerBanHook(classLoader).install();
         sSendMediaButtonHook = new SendMediaButtonHook(classLoader);
         sSendMediaButtonHook.install();
@@ -355,6 +359,7 @@ public class AndroidHooks {
         LocationEvidence.stopForHotReload();
         io.github.adkimsm.cirno.services.BluetoothEvidence.stopForHotReload();
         io.github.adkimsm.cirno.services.RecordingEvidence.stopForHotReload();
+        io.github.adkimsm.cirno.services.CallEvidence.stopForHotReload();
         if (sServiceExecutionHook != null) {
             sServiceExecutionHook.unhook();
             sServiceExecutionHook = null;

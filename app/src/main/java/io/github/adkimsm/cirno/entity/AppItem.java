@@ -33,5 +33,6 @@ public class AppItem {
     public boolean bluetooth;
     public boolean scheduledThaw;
     public boolean ignoreBinder;
+    public boolean amsBinderOverride;
     public boolean pushWakeDelayCustom;
 }

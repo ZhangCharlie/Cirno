@@ -18,6 +18,12 @@
   <string name="location_check">后台定位</string>
   <string name="bluetooth_check">后台蓝牙</string>
   <string name="ignore_binder">无视 Binder</string>
+  <string name="ignore_ams_binder">忽略 AMS Binder</string>
+  <string name="ignore_ams_binder_summary">AMS 派发 Service 执行时不解冻应用（分应用可反向例外）</string>
+  <string name="respond_ams_binder">响应 AMS Binder</string>
+  <string name="ams_binder_app_respond_summary">全局已忽略，打开后该应用例外响应（服务执行时解冻）</string>
+  <string name="ams_binder_app_ignore_summary">全局响应中，打开后该应用例外忽略（服务执行时不解冻）</string>
+  <string name="ams_binder_badge">AMS Binder</string>
   <string name="other_config">其他配置</string>
   <string name="not_active">此模块尚未被 Xposed 激活！</string>
   <string name="app_list">应用列表</string>

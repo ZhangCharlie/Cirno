@@ -187,6 +187,17 @@ fun MaterialInfoPage(
             }
         }
 
+        item(key = "logs_entry") {
+            MaterialSettingsSection {
+                MaterialActionItem(
+                    icon = Icons.Rounded.BugReport,
+                    title = logsLabel,
+                    summary = logsDesc,
+                    onClick = { navigator.push(Route.Log) },
+                )
+            }
+        }
+
         item(key = "device_info") {
             MaterialSettingsSection {
                 MaterialInfoItem(
@@ -242,12 +253,6 @@ fun MaterialInfoPage(
                         null
                     },
                     onClick = { infoState.startUpdateCheck() },
-                )
-                MaterialActionItem(
-                    icon = Icons.Rounded.BugReport,
-                    title = logsLabel,
-                    summary = logsDesc,
-                    onClick = { navigator.push(Route.Log) },
                 )
                 MaterialActionItem(
                     icon = Icons.Rounded.Info,

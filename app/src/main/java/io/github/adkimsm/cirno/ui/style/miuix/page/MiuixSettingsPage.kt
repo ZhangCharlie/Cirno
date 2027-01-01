@@ -196,6 +196,12 @@ private fun MiuixSettingsContent(
                             checked = holder.bootFreeze,
                             onCheckedChange = { holder.onBootFreezeChanged(it) },
                         )
+                        SwitchPreference(
+                            title = stringResource(R.string.ignore_ams_binder),
+                            summary = stringResource(R.string.ignore_ams_binder_summary),
+                            checked = holder.ignoreAmsBinder,
+                            onCheckedChange = { holder.onIgnoreAmsBinderChanged(it) },
+                        )
                         Text(
                             text = stringResource(R.string.interval_freeze_delay) + " | " + holder.freezeDelay.toInt() + " s",
                             modifier = Modifier.padding(17.dp),

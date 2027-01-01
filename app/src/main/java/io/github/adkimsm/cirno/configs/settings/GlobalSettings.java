@@ -25,6 +25,9 @@ public class GlobalSettings {
     public int freezeDelay = 5;
     // 开机冻结：systemReady 时对开机被系统拉起的应用按 freezeDelay 排冻结
     public boolean bootFreeze = true;
+    // 忽略 AMS Binder：AMS 派发 Service 执行（服务执行保护）时不解冻、不延后冻结。
+    // 这是全局默认行为，分应用 amsBinderOverrideApps 为反向例外。
+    public boolean ignoreAmsBinder = false;
     // 仅推送广播唤醒后的保护窗时长（秒），不含 binder/网络等临时解冻
     @SerializedName(value = "pushWakeFreezeDelay", alternate = {"wakeFreezeDelay"})
     public int pushWakeFreezeDelay = 30;

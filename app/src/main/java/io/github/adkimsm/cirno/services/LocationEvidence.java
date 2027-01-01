@@ -619,7 +619,7 @@ public final class LocationEvidence {
         RECOVERY.put(record, snapshot);
         if (recoveryPosted) return;
         recoveryPosted = true;
-        if (!FreezerHandler.handler.post(() -> drainRecovery(expected))) {
+        if (!FreezerHandler.thawHandler.post(() -> drainRecovery(expected))) {
             recoveryPosted = false;
             RECOVERY.clear();
             warn("定位恢复投递失败");

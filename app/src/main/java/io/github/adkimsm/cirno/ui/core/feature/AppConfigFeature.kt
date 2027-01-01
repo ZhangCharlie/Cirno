@@ -142,6 +142,10 @@ class AppConfigStateHolder(
     var locationUse by mutableStateOf(AppConfigs.isLocationUseAllowed(packageName, userId))
     var bluetoothUse by mutableStateOf(AppConfigs.isBluetoothUseAllowed(packageName, userId))
     var ignoreBinder by mutableStateOf(AppConfigs.isIgnoreBinder(packageName, userId))
+    // AMS Binder 例外开关：checked = 在例外集合（与全局相反）
+    var amsBinderOverride by mutableStateOf(AppConfigs.isAmsBinderOverride(packageName, userId))
+    val globalIgnoreAmsBinder: Boolean
+        get() = GlobalVars.globalSettings?.ignoreAmsBinder ?: false
     var networkMessage by mutableStateOf(AppConfigs.isNetworkMessageAllowed(packageName, userId))
     var networkSpeed by mutableStateOf(AppConfigs.isNetworkSpeedAllowed(packageName, userId))
     var ongoingNotification by mutableStateOf(AppConfigs.isOngoingNotificationAllowed(packageName, userId))
@@ -417,6 +421,17 @@ class AppConfigStateHolder(
         saveApplicationSettingsAsync("无视 Binder 配置更新失败") { error ->
             ignoreBinder = previous
             AppConfigs.setIgnoreBinder(packageName, userId, previous)
+            showToast(error)
+        }
+    }
+
+    fun onAmsBinderOverrideChanged(checked: Boolean) {
+        val previous = amsBinderOverride
+        amsBinderOverride = checked
+        AppConfigs.setAmsBinderOverride(packageName, userId, checked)
+        saveApplicationSettingsAsync("AMS Binder 配置更新失败") { error ->
+            amsBinderOverride = previous
+            AppConfigs.setAmsBinderOverride(packageName, userId, previous)
             showToast(error)
         }
     }

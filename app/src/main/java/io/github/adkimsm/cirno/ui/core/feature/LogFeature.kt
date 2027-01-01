@@ -20,10 +20,11 @@ fun rememberLogScreenState(logViewModel: LogViewModel): LogScreenState {
     val uiState by logViewModel.uiState.collectAsStateWithLifecycle()
     val filteredLines by remember(uiState.allLines, uiState.searchQuery, uiState.selectedLevel) {
         derivedStateOf {
+            // 最新日志在顶部
             uiState.allLines.filter {
                 it.matchesLogLevel(uiState.selectedLevel) &&
                     (uiState.searchQuery.isBlank() || it.contains(uiState.searchQuery, ignoreCase = true))
-            }
+            }.asReversed()
         }
     }
 

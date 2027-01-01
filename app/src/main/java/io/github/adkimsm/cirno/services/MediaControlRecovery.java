@@ -25,7 +25,7 @@ public final class MediaControlRecovery {
 
     public static void start() {
         // Initialize the existing worker outside platform media locks, not on the first control.
-        FreezerHandler.handler.getLooper();
+        FreezerHandler.thawHandler.getLooper();
         synchronized (LOCK) {
             running = true;
         }
@@ -93,7 +93,7 @@ public final class MediaControlRecovery {
             if (previous == null) {
                 boolean posted = false;
                 try {
-                    posted = FreezerHandler.handler.post(() -> recover(record));
+                    posted = FreezerHandler.thawHandler.post(() -> recover(record));
                 } finally {
                     if (!posted) {
                         REQUESTS.remove(record);

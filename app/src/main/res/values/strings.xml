@@ -18,6 +18,12 @@
   <string name="location_check">Location Check</string>
   <string name="bluetooth_check">Bluetooth Use</string>
   <string name="ignore_binder">Ignore Binder</string>
+  <string name="ignore_ams_binder">Ignore AMS Binder</string>
+  <string name="ignore_ams_binder_summary">Do not thaw apps when AMS dispatches service execution (per-app reverse exception available)</string>
+  <string name="respond_ams_binder">Respond to AMS Binder</string>
+  <string name="ams_binder_app_respond_summary">Globally ignored; turn on to make this app respond (thaw on service execution)</string>
+  <string name="ams_binder_app_ignore_summary">Globally responding; turn on to make this app ignore (no thaw on service execution)</string>
+  <string name="ams_binder_badge">AMS Binder</string>
   <string name="other_config">Other Config</string>
   <string name="not_active">This module has not been activated by Xposed!</string>
   <string name="app_list">App list</string>

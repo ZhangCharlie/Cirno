@@ -105,7 +105,9 @@ public class FreezerService {
         }
 
         long serviceRemaining = ServiceExecutionEvidence.remaining(appRecord);
-        if (serviceRemaining > 0) {
+        // 忽略 AMS Binder 时服务执行不延后冻结，直接走正常豁免复检
+        if (serviceRemaining > 0 && !AppConfigs.isAmsBinderIgnored(
+                appRecord.getPackageName(), appRecord.getUserId())) {
             appRecord.setServiceFreezeDeferred(true);
             logFreezeSkip(appRecord,
                     "延后冻结 " + appRecord.getPackageNameWithUser()
@@ -172,6 +174,10 @@ public class FreezerService {
                     "延后冻结 " + appRecord.getPackageNameWithUser()
                             + " (使用蓝牙中, " + remaining + "ms后复检)");
             FreezerHandler.sendTemporaryFreezeMessage(appRecord, remaining, "蓝牙复检");
+        } else if (exemption == FreezeExemption.CALL) {
+            // 通话中跳过冻结，通话结束事件排复检，不在此排期
+            logFreezeSkip(appRecord,
+                    "跳过冻结 " + appRecord.getPackageNameWithUser() + " (通话中)");
         } else if (exemption == FreezeExemption.RECORDING) {
             long remaining = RecordingEvidence.remainingMs(appRecord);
             logFreezeSkip(appRecord,
@@ -544,7 +550,8 @@ public class FreezerService {
             int thawedCount = thawProcessesInternal(appRecord);
             if (thawedCount > 0 && shouldLogApp(appRecord)) {
                 Log.i("临时解冻 " + appRecord.getPackageNameWithUser()
-                        + " (" + displayReason + ", 等待通知最长" + interval + "ms, " + thawedCount + "个进程)");
+                        + " (" + displayReason + ", 等待通知最长" + interval + "ms, " + thawedCount
+                        + "个进程) ts=" + System.currentTimeMillis());
             }
         } else {
             FreezerHandler.removeAppMessage(appRecord);
@@ -579,11 +586,15 @@ public class FreezerService {
             case LOCATION -> "定位中";
             case BLUETOOTH -> "使用蓝牙中";
             case RECORDING -> "录音中";
+            case CALL -> "通话中";
             case CAMERA -> "使用摄像头中";
             case OVERLAY -> "显示悬浮窗中";
             case VPN -> "使用VPN服务中";
             case NETWORK_SPEED -> "网速传输中";
             case ONGOING_NOTIFICATION -> "常驻通知";
+            case TEMPORARY_THAW -> "临时解冻中";
+            case SERVICE_EXECUTION -> "服务执行保护";
+            case BACKGROUND_START -> "后台启动保护";
             case WAITING_FROZEN -> "等待冻结";
             case UNKNOWN -> "未知";
         };

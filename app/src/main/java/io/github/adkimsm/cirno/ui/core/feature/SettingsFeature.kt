@@ -118,6 +118,7 @@ class SettingsStateHolder(
 
     var freezeDelay by mutableFloatStateOf(globalSettings.freezeDelay.toFloat())
     var bootFreeze by mutableStateOf(globalSettings.bootFreeze)
+    var ignoreAmsBinder by mutableStateOf(globalSettings.ignoreAmsBinder)
     var pushWakeFreezeDelay by mutableFloatStateOf(globalSettings.pushWakeFreezeDelay.toFloat())
     var networkSpeedThreshold by mutableFloatStateOf(globalSettings.networkSpeedThreshold.toFloat())
     var freezerModeIndex by mutableIntStateOf(if (globalSettings.freezerMode == GlobalSettings.FREEZER_MODE_FROZEN) 1 else 0)
@@ -175,6 +176,7 @@ class SettingsStateHolder(
     fun syncLocalStateFromSettings(context: Context) {
         freezeDelay = globalSettings.freezeDelay.toFloat()
         bootFreeze = globalSettings.bootFreeze
+        ignoreAmsBinder = globalSettings.ignoreAmsBinder
         pushWakeFreezeDelay = globalSettings.pushWakeFreezeDelay.toFloat()
         networkSpeedThreshold = globalSettings.networkSpeedThreshold.toFloat()
         freezerModeIndex = if (globalSettings.freezerMode == GlobalSettings.FREEZER_MODE_FROZEN) 1 else 0
@@ -294,6 +296,16 @@ class SettingsStateHolder(
         saveGlobalSettingsAsync("开机冻结更新失败") {
             globalSettings.bootFreeze = previous
             bootFreeze = previous
+        }
+    }
+
+    fun onIgnoreAmsBinderChanged(enabled: Boolean) {
+        val previous = globalSettings.ignoreAmsBinder
+        ignoreAmsBinder = enabled
+        globalSettings.ignoreAmsBinder = enabled
+        saveGlobalSettingsAsync("忽略 AMS Binder 更新失败") {
+            globalSettings.ignoreAmsBinder = previous
+            ignoreAmsBinder = previous
         }
     }
 

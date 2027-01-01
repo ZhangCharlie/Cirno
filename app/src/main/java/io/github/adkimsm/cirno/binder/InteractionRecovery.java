@@ -108,7 +108,7 @@ final class InteractionRecovery {
                 }
             }
             // One worker task and one total deadline for the complete ordered operation.
-            boolean posted = FreezerHandler.handler.post(() -> {
+            boolean posted = FreezerHandler.thawHandler.post(() -> {
                 String targetContext = "";
                 try {
                     for (var recovery : recoveries) {

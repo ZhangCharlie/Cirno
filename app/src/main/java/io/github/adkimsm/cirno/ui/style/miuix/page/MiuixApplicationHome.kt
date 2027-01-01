@@ -185,6 +185,21 @@ fun MiuixApplicationHome(
                                             )
 
                                             SwitchPreference(
+                                                title = stringResource(
+                                                    if (holder.globalIgnoreAmsBinder) R.string.respond_ams_binder
+                                                    else R.string.ignore_ams_binder
+                                                ),
+                                                summary = stringResource(
+                                                    if (holder.globalIgnoreAmsBinder) R.string.ams_binder_app_respond_summary
+                                                    else R.string.ams_binder_app_ignore_summary
+                                                ),
+                                                checked = holder.amsBinderOverride,
+                                                onCheckedChange = {
+                                                    holder.onAmsBinderOverrideChanged(it)
+                                                },
+                                            )
+
+                                            SwitchPreference(
                                                 title = stringResource(R.string.netreceive_unfreeze),
                                                 summary = if (holder.packetAvailable == true) null else stringResource(R.string.packet_required_summary),
                                                 checked = holder.networkMessage,

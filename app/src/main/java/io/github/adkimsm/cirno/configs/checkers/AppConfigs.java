@@ -70,6 +70,8 @@ public class AppConfigs {
                 return getSafeSettings().bluetoothApps;
             case IGNORE_BINDER:
                 return getSafeSettings().ignoreBinderApps;
+            case AMS_BINDER_OVERRIDE:
+                return getSafeSettings().amsBinderOverrideApps;
             case ALLOW_NETWORK_MESSAGE:
                 return getSafeSettings().networkMessageApps;
             case ALLOW_NETWORK_SPEED:
@@ -218,6 +220,24 @@ public class AppConfigs {
 
     public static void setIgnoreBinder(String pkg, int userId, boolean ignored) {
         setCapability(pkg, userId, Capability.IGNORE_BINDER, ignored);
+    }
+
+    // AMS Binder：全局 ignoreAmsBinder 是默认行为，分应用例外集合与全局相反。
+    // 有效忽略 = 全局 XOR 例外。
+    public static boolean isGlobalIgnoreAmsBinder() {
+        return GlobalVars.globalSettings != null && GlobalVars.globalSettings.ignoreAmsBinder;
+    }
+
+    public static boolean isAmsBinderOverride(String pkg, int userId) {
+        return hasCapability(pkg, userId, Capability.AMS_BINDER_OVERRIDE);
+    }
+
+    public static void setAmsBinderOverride(String pkg, int userId, boolean override) {
+        setCapability(pkg, userId, Capability.AMS_BINDER_OVERRIDE, override);
+    }
+
+    public static boolean isAmsBinderIgnored(String pkg, int userId) {
+        return isGlobalIgnoreAmsBinder() ^ isAmsBinderOverride(pkg, userId);
     }
 
     public static void setNetworkMessageAllowed(String pkg, int userId, boolean allowed) {

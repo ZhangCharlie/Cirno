@@ -1024,8 +1024,26 @@ public final class AudioPlaybackEvidence {
             return false;
         AppState currentState = record.getAppState();
         AudioEvidenceSnapshot snapshot = record.getAudioEvidenceSnapshot();
-        return snapshot != null && snapshot.appState() == currentState
-                && snapshot.retainsExemption(SystemClock.elapsedRealtime(), SNAPSHOT_FRESH_MS);
+        if (snapshot == null || snapshot.appState() != currentState)
+            return false;
+        if (AudioPlaybackEvidencePolicy.stableActiveRetainsExemption(sourceCoverageProven,
+                snapshot.active(), snapshot.snapshotUnknown(), snapshot.unknownExpired()))
+            return true;
+        long now = SystemClock.elapsedRealtime();
+        // ACTIVE 快照过期但未被事件失效：主动排一次对账刷新，避免状态闪烁/续不上。
+        // enqueueLocked 自带 PENDING/queryPosted 去重，重复调用不会刷屏查询。
+        if (snapshot.active() && !snapshot.snapshotUnknown() && !snapshot.unknownExpired()
+                && !AudioPlaybackEvidencePolicy.snapshotFresh(snapshot.snapshotAt(), now,
+                        SNAPSHOT_FRESH_MS)) {
+            Handlers.audio.post(() -> {
+                synchronized (LOCK) {
+                    if (active && EVIDENCE.containsKey(record)
+                            && record.getAppState() == currentState)
+                        enqueueLocked(record, AudioPlaybackDiagnostics.Counter.ENQUEUE_TIMER);
+                }
+            });
+        }
+        return snapshot.retainsExemption(now, SNAPSHOT_FRESH_MS);
     }
 
     /**

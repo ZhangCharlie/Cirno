@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
@@ -261,7 +262,8 @@ fun MaterialLogPage(
                     }
                 }
             }
-            items(filteredLines) { line ->
+            // key 按距末尾距离：新日志从顶部插入时已有行 key 不变，滚动位置不跳
+            itemsIndexed(filteredLines, key = { index, _ -> filteredLines.size - index }) { _, line ->
                 MaterialLogLine(line = line)
             }
         }

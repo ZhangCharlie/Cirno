@@ -220,6 +220,7 @@ private fun MiuixInfoContent(
                             onNavigateToApps()
                         },
                     )
+                    LogCard()
                     InfoCard(summary = deviceSummary)
                     UpdateCard(
                         isChecking = infoState.isCheckingUpdate,
@@ -229,7 +230,6 @@ private fun MiuixInfoContent(
                         HotReloadCard()
                     }
                     LearnMoreCard()
-                    LogCard()
                 }
             }
 

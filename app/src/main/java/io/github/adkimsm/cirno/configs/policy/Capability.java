@@ -10,7 +10,8 @@ public enum Capability {
     ALLOW_NETWORK_SPEED(true),
     ALLOW_ONGOING_NOTIFICATION(true),
     BLOCK_AUTOSTART(false),
-    IGNORE_BINDER(false);
+    IGNORE_BINDER(false),
+    AMS_BINDER_OVERRIDE(false);
 
     public final boolean isExemption;
 

@@ -9,6 +9,7 @@ import androidx.compose.material.icons.rounded.Alarm
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Backup
 import androidx.compose.material.icons.rounded.BatterySaver
+import androidx.compose.material.icons.rounded.Block
 import androidx.compose.material.icons.rounded.BugReport
 import androidx.compose.material.icons.rounded.ColorLens
 import androidx.compose.material.icons.rounded.DarkMode
@@ -86,6 +87,8 @@ fun MaterialSettingsPage(
     val freezeDelayTitle = stringResource(R.string.interval_freeze_delay)
     val bootFreezeTitle = stringResource(R.string.boot_freeze)
     val bootFreezeSummary = stringResource(R.string.boot_freeze_summary)
+    val ignoreAmsBinderTitle = stringResource(R.string.ignore_ams_binder)
+    val ignoreAmsBinderSummary = stringResource(R.string.ignore_ams_binder_summary)
     val pushWakeFreezeDelayTitle = stringResource(R.string.push_wake_freeze_delay)
     val networkSpeedTitle = stringResource(R.string.network_speed_threshold)
     val hookTypeTitle = stringResource(R.string.hook_type)
@@ -163,6 +166,14 @@ fun MaterialSettingsPage(
                         checked = holder.bootFreeze,
                     ) {
                         holder.onBootFreezeChanged(it)
+                    }
+                    MaterialSwitchItem(
+                        icon = Icons.Rounded.Block,
+                        title = ignoreAmsBinderTitle,
+                        summary = ignoreAmsBinderSummary,
+                        checked = holder.ignoreAmsBinder,
+                    ) {
+                        holder.onIgnoreAmsBinderChanged(it)
                     }
                     MaterialSliderItem(
                         icon = Icons.Rounded.Timer,

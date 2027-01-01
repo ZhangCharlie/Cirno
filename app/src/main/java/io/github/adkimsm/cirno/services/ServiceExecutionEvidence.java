@@ -7,6 +7,7 @@ import java.util.ArrayList;
 import java.util.IdentityHashMap;
 import java.util.List;
 
+import io.github.adkimsm.cirno.configs.checkers.AppConfigs;
 import io.github.adkimsm.cirno.entity.AppRecord;
 import io.github.adkimsm.cirno.entity.AppState;
 import io.github.adkimsm.cirno.entity.ServiceExecutionSnapshot;
@@ -25,7 +26,7 @@ public final class ServiceExecutionEvidence {
     private final ServiceExecutionIndex index = new ServiceExecutionIndex();
     private final IdentityHashMap<AppRecord, Query> queries = new IdentityHashMap<>();
     private final IdentityHashMap<AppRecord, Work> work = new IdentityHashMap<>();
-    private final Handler freezer = FreezerHandler.handler;
+    private final Handler freezer = FreezerHandler.thawHandler;
     private final Runnable queryTask = this::drainQueries;
     private final Runnable workTask = this::drainWork;
     private final Runnable rebuildTask = this::rebuild;
@@ -505,7 +506,11 @@ public final class ServiceExecutionEvidence {
                         execution = current;
                     }
                     try {
-                        if (owner.isFrozen()) {
+                        if (owner.isFrozen() && AppConfigs.isAmsBinderIgnored(
+                                owner.getPackageName(), owner.getUserId())) {
+                            // 忽略 AMS Binder：服务执行不解冻（全局默认/分应用例外 XOR）
+                            Log.d("忽略 AMS Binder: 服务执行不解冻 " + owner.getPackageNameWithUser());
+                        } else if (owner.isFrozen()) {
                             FreezerService.thaw(owner, "服务执行保护");
                             ProcessRecord target = process(execution.row());
                             if (target != null && target.isFrozen()) {

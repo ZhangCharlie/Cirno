@@ -15,7 +15,7 @@ import io.github.adkimsm.cirno.reflect.CakeHooker;
 import io.github.adkimsm.cirno.reflect.CakeReflection;
 import io.github.adkimsm.cirno.services.AppService;
 import io.github.adkimsm.cirno.services.FreezerService;
-import io.github.adkimsm.cirno.threads.Handlers;
+import io.github.adkimsm.cirno.threads.FreezerHandler;
 
 public class BroadcastIntentHook extends MethodHook {
     private static final String ACTIVITY_MANAGER_SERVICE = "com.android.server.am.ActivityManagerService";
@@ -81,9 +81,12 @@ public class BroadcastIntentHook extends MethodHook {
                 return;
             }
 
-            if (!action.endsWith(".android.c2dm.intent.RECEIVE")
-                    || action.equals("org.unifiedpush.android.connector.MESSAGE")
-                    || action.equals("com.meizu.flyme.push.intent.MESSAGE")) {
+            // FCM / UnifiedPush / Meizu 任一命中即处理
+            // （原条件 !c2dm || unified || meizu 使后两者永远过不了，是死代码）
+            boolean isFcm = action.endsWith(".android.c2dm.intent.RECEIVE");
+            if (!isFcm
+                    && !action.equals("org.unifiedpush.android.connector.MESSAGE")
+                    && !action.equals("com.meizu.flyme.push.intent.MESSAGE")) {
                 return;
             }
 
@@ -95,12 +98,19 @@ public class BroadcastIntentHook extends MethodHook {
             }
 
             int userId = (int) callback.getArg(userIdIndex);
+            // 同步回调里立即打到达日志（Log 内部异步落盘，不阻塞 AMS 锁路径），
+            // 带毫秒时间戳与解冻行对比延迟；无论是否冻结/解冻都打
+            Log.i((isFcm ? "FCM 推送到达" : "推送到达")
+                    + " package=" + packageName + " userId=" + userId
+                    + " action=" + action + " ts=" + System.currentTimeMillis());
             postPushUnfreeze(packageName, userId);
         });
     }
 
     private static void postPushUnfreeze(String packageName, int userId) {
-        Handlers.broadcast.post(() -> {
+        // 推送解冻在解冻队列中优先级最高：插队到最前，不被其他解冻任务堵
+        FreezerHandler.postThawTask(
+                FreezerHandler.thawKey("push", packageName, userId), () -> {
             try {
                 AppRecord appRecord = AppService.get(packageName, userId);
                 if (appRecord == null) {
@@ -116,7 +126,7 @@ public class BroadcastIntentHook extends MethodHook {
             } catch (Throwable throwable) {
                 Log.w("广播异步处理推送 package=" + packageName + " userId=" + userId, throwable);
             }
-        });
+        }, true);
     }
 
     private static Method findLongestBroadcastIntentLocked(Class<?> clazz) {

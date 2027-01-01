@@ -584,6 +584,29 @@ public final class MonitorBinderHub {
             return getFrozenState(packageName, userId, readTotalCpuTime());
         }
 
+        /** checker 无豁免时的真实未冻结原因（仅显示）：服务执行/后台启动延后、临时解冻倒计时。 */
+        private String displayReason(AppRecord appRecord) {
+            try {
+                if (ServiceExecutionEvidence.remaining(appRecord) > 0
+                        && !io.github.adkimsm.cirno.configs.checkers.AppConfigs.isAmsBinderIgnored(
+                                appRecord.getPackageName(), appRecord.getUserId())) {
+                    return FreezeExemption.SERVICE_EXECUTION.reason;
+                }
+                long backgroundRemaining = BackgroundStartProtection.remainingMs(
+                        appRecord.getPackageName(), appRecord.getUserId(), appRecord,
+                        appRecord.getAppState(), BackgroundStartRuntime.currentEpoch());
+                if (backgroundRemaining > 0) {
+                    return FreezeExemption.BACKGROUND_START.reason;
+                }
+                if (appRecord.getAppState().getTemporaryFreezeUntil()
+                        > SystemClock.uptimeMillis()) {
+                    return FreezeExemption.TEMPORARY_THAW.reason;
+                }
+            } catch (Throwable ignored) {
+            }
+            return FreezeExemption.WAITING_FROZEN.reason;
+        }
+
         private String getFrozenState(String packageName, int userId, long totalCpuTime) {
             if (packageName == null || packageName.isEmpty()) {
                 return "NOT_FROZEN[UNKNOWN]";
@@ -639,7 +662,9 @@ public final class MonitorBinderHub {
             if (exemption != null) {
                 reason = exemption.reason;
             } else if (frozenCount < processCount) {
-                reason = "WAITING_FROZEN";
+                // 因为什么未冻结就显示什么：checker 之外的延后/临时解冻原因也要如实显示，
+                // 不能一律报等待冻结。以下仅决定显示，不改变冻结决策。
+                reason = displayReason(appRecord);
             } else {
                 reason = REASON_UNKNOWN;
             }

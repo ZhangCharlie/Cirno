@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.runtime.Composable
@@ -294,7 +295,8 @@ private fun MiuixLogContent(
                             )
                         }
                     }
-                    items(lines) { line ->
+                    // key 按距末尾距离：新日志从顶部插入时已有行 key 不变，滚动位置不跳
+                    itemsIndexed(lines, key = { index, _ -> lines.size - index }) { _, line ->
                         Text(
                             text = line,
                             modifier = Modifier

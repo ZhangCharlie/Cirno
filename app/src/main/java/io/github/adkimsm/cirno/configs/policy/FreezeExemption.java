@@ -16,11 +16,15 @@ public enum FreezeExemption {
     LOCATION("LOCATION", "\uD83D\uDCCD 定位中"),
     BLUETOOTH("BLUETOOTH", "\uD83D\uDCF6 使用蓝牙中"),
     RECORDING("RECORDING", "\uD83C\uDF99\uFE0F 录音中"),
+    CALL("CALL", "\uD83D\uDCDE 通话中"),
     CAMERA("CAMERA", "使用摄像头中"),
     OVERLAY("OVERLAY", "🪟 显示悬浮窗中"),
     VPN("VPN", "\uD83C\uDF10 使用VPN服务中"),
     NETWORK_SPEED("NETWORK_SPEED", "\uD83D\uDEDC 网速传输中"),
     ONGOING_NOTIFICATION("ONGOING_NOTIFICATION", "常驻通知"),
+    TEMPORARY_THAW("TEMPORARY_THAW", "\u23F1\uFE0F 临时解冻中"),
+    SERVICE_EXECUTION("SERVICE_EXECUTION", "服务执行保护"),
+    BACKGROUND_START("BACKGROUND_START", "后台启动保护"),
     WAITING_FROZEN("WAITING_FROZEN", "\u23F3 等待冻结"),
     UNKNOWN("UNKNOWN", "未知");
 

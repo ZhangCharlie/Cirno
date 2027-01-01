@@ -27,6 +27,16 @@ public final class AudioPlaybackEvidencePolicy {
                         && now - unknownSince < UNKNOWN_MAX_MS);
     }
 
+    /**
+     * 事件源覆盖已证明且快照为可信 ACTIVE 时，豁免不按时间过期：
+     * 停播/会话变化事件会失效快照，持续播放期间没有新事件刷新 snapshotAt，
+     * 不能让 750ms 新鲜度把正在播放的应用打回未豁免。
+     */
+    public static boolean stableActiveRetainsExemption(boolean stableSourceProven,
+            boolean active, boolean snapshotUnknown, boolean unknownExpired) {
+        return stableSourceProven && active && !snapshotUnknown && !unknownExpired;
+    }
+
     public static boolean unknownExpired(long unknownSince, long now) {
         return unknownSince != 0 && now >= unknownSince
                 && now - unknownSince >= UNKNOWN_MAX_MS;

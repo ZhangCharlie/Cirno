@@ -28,10 +28,11 @@ public class NotificationHook extends MethodHook {
                 int userId = (int) callback.getArgs()[7];
                 String packageName = callback.getArgs()[0].toString();
                 // Preserve ordering with a push already queued by BroadcastIntentHook.
-                Handlers.broadcast.post(() -> {
+                FreezerHandler.postThawTask(
+                        FreezerHandler.thawKey("notif-received", packageName, userId), () -> {
                     AppRecord record = AppService.peek(packageName, userId);
                     if (record != null) FreezerHandler.notificationReceived(record);
-                });
+                }, false);
             }
         };
     }

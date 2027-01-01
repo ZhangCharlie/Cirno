@@ -102,7 +102,9 @@ public final class NotificationExemptionHandler {
             String key = PolicyKey.of(record.getPackageName(), record.getUserId());
             boolean exempt = current.contains(key);
             if (exempt != previous.contains(key)) {
-                FreezerHandler.handler.post(() -> onExemptionChanged(record, exempt));
+                FreezerHandler.postThawTask(
+                        FreezerHandler.thawKey("notif-exempt-" + exempt, record),
+                        () -> onExemptionChanged(record, exempt), false);
             }
         }
     }

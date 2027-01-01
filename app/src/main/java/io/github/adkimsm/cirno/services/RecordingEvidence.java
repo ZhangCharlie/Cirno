@@ -575,7 +575,7 @@ public final class RecordingEvidence {
         if (recoveryPosted) return;
         recoveryPosted = true;
         long expected = generation;
-        if (!FreezerHandler.handler.post(() -> drainRecovery(expected))) {
+        if (!FreezerHandler.thawHandler.post(() -> drainRecovery(expected))) {
             RECOVERY.clear(); recoveryPosted = false;
             warn("录音恢复投递失败");
         }

@@ -154,6 +154,7 @@ public class PackageUtils {
                 item.bluetooth = AppConfigs.isBluetoothUseAllowed(pkg, item.userId);
                 item.scheduledThaw = AppConfigs.isScheduledThawEnabled(pkg, item.userId);
                 item.ignoreBinder = AppConfigs.isIgnoreBinder(pkg, item.userId);
+                item.amsBinderOverride = AppConfigs.isAmsBinderOverride(pkg, item.userId);
                 item.pushWakeDelayCustom = AppConfigs.getPushWakeFreezeDelayOverride(pkg, item.userId) != null;
                 item.backgroundOomAdj = AppConfigs.getBackgroundOomAdj(pkg, item.userId);
             item.processConfig = !AppConfigs.getExcludedProcesses(pkg, item.userId).isEmpty()

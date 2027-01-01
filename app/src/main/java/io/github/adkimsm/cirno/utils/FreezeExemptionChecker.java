@@ -85,6 +85,9 @@ public class FreezeExemptionChecker {
                     && io.github.adkimsm.cirno.services.BluetoothEvidence.isExempt(appRecord)) {
                 return FreezeExemption.BLUETOOTH;
             }
+            if (io.github.adkimsm.cirno.services.CallEvidence.isExempt(appRecord)) {
+                return FreezeExemption.CALL;
+            }
             if (io.github.adkimsm.cirno.services.RecordingEvidence.isExempt(appRecord)) {
                 return FreezeExemption.RECORDING;
             }

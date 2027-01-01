@@ -36,6 +36,7 @@ enum class AppBadgeKind {
     NetworkSpeed,
     ScheduledThaw,
     IgnoreBinder,
+    AmsBinderOverride,
     PushWakeDelayCustom,
     ProcessConfig,
     BlockAutostart,
@@ -60,7 +61,7 @@ data class AppBadgeSpec(
 
 fun AppItem.hasPrimaryAppBadgeConfig(): Boolean =
     black || white || backgroundPlay || locationCheck != 0 || bluetooth ||
-        networkCheck || networkSpeedEnabled || scheduledThaw || ignoreBinder ||
+        networkCheck || networkSpeedEnabled || scheduledThaw || ignoreBinder || amsBinderOverride ||
         pushWakeDelayCustom || processConfig || blockAutostart ||
         AppConfigs.isValidBackgroundOomAdj(backgroundOomAdj)
 
@@ -77,6 +78,7 @@ fun resolveAppPrimaryBadge(
     app.networkSpeedEnabled -> AppBadgeSpec(AppBadgeKind.NetworkSpeed, AppBadgeTone.Accent)
     app.scheduledThaw -> AppBadgeSpec(AppBadgeKind.ScheduledThaw, AppBadgeTone.Accent)
     app.ignoreBinder -> AppBadgeSpec(AppBadgeKind.IgnoreBinder, AppBadgeTone.Secondary)
+    app.amsBinderOverride -> AppBadgeSpec(AppBadgeKind.AmsBinderOverride, AppBadgeTone.Secondary)
     app.pushWakeDelayCustom -> AppBadgeSpec(AppBadgeKind.PushWakeDelayCustom, AppBadgeTone.Secondary)
     app.processConfig -> AppBadgeSpec(AppBadgeKind.ProcessConfig, AppBadgeTone.Secondary)
     app.blockAutostart -> AppBadgeSpec(AppBadgeKind.BlockAutostart, AppBadgeTone.Danger)
@@ -104,6 +106,7 @@ fun AppBadgeSpec.label(): String = when (kind) {
     AppBadgeKind.NetworkSpeed -> stringResource(R.string.network_speed_check)
     AppBadgeKind.ScheduledThaw -> stringResource(R.string.scheduled_thaw)
     AppBadgeKind.IgnoreBinder -> stringResource(R.string.ignore_binder)
+    AppBadgeKind.AmsBinderOverride -> stringResource(R.string.ams_binder_badge)
     AppBadgeKind.PushWakeDelayCustom -> stringResource(R.string.push_wake_freeze_delay_app)
     AppBadgeKind.ProcessConfig -> stringResource(R.string.process)
     AppBadgeKind.BlockAutostart -> stringResource(R.string.block_autostart)

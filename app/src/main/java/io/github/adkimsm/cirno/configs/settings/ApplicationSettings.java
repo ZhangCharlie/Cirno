@@ -11,6 +11,8 @@ public class ApplicationSettings {
     public Set<String> locationUseApps = new HashSet<>();
     public Set<String> bluetoothApps = new HashSet<>();
     public Set<String> ignoreBinderApps = new HashSet<>();
+    // AMS Binder 例外集合：在集合内 = 与全局 ignoreAmsBinder 相反
+    public Set<String> amsBinderOverrideApps = new HashSet<>();
     public Set<String> whiteApps = new HashSet<>();
     public Set<String> networkMessageApps = new HashSet<>();
     public Set<String> networkSpeedApps = new HashSet<>();
@@ -35,6 +37,7 @@ public class ApplicationSettings {
         if (target.locationUseApps == null) target.locationUseApps = new HashSet<>();
         if (target.bluetoothApps == null) target.bluetoothApps = new HashSet<>();
         if (target.ignoreBinderApps == null) target.ignoreBinderApps = new HashSet<>();
+        if (target.amsBinderOverrideApps == null) target.amsBinderOverrideApps = new HashSet<>();
         if (target.whiteApps == null) target.whiteApps = new HashSet<>();
         if (target.networkMessageApps == null) target.networkMessageApps = new HashSet<>();
         if (target.networkSpeedApps == null) target.networkSpeedApps = new HashSet<>();
