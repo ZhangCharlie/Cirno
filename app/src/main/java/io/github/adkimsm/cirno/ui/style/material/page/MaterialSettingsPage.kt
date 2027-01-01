@@ -55,6 +55,7 @@ import io.github.adkimsm.cirno.ui.style.material.component.MaterialDropdownItem
 import io.github.adkimsm.cirno.ui.style.material.component.MaterialPageScaffold
 import io.github.adkimsm.cirno.ui.style.material.component.MaterialSettingsSection
 import io.github.adkimsm.cirno.ui.style.material.component.MaterialSliderItem
+import io.github.adkimsm.cirno.ui.style.material.component.MaterialSwitchItem
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -83,6 +84,8 @@ fun MaterialSettingsPage(
     val freezerModeTitle = stringResource(R.string.freezer_mode)
     val batteryOptModeTitle = stringResource(R.string.battery_optimization_mode)
     val freezeDelayTitle = stringResource(R.string.interval_freeze_delay)
+    val bootFreezeTitle = stringResource(R.string.boot_freeze)
+    val bootFreezeSummary = stringResource(R.string.boot_freeze_summary)
     val pushWakeFreezeDelayTitle = stringResource(R.string.push_wake_freeze_delay)
     val networkSpeedTitle = stringResource(R.string.network_speed_threshold)
     val hookTypeTitle = stringResource(R.string.hook_type)
@@ -149,6 +152,14 @@ fun MaterialSettingsPage(
                         onValueChange = { holder.freezeDelay = it },
                         onValueFinished = { holder.commitFreezeDelay() },
                     )
+                    MaterialSwitchItem(
+                        icon = Icons.Rounded.AcUnit,
+                        title = bootFreezeTitle,
+                        summary = bootFreezeSummary,
+                        checked = holder.bootFreeze,
+                    ) {
+                        holder.onBootFreezeChanged(it)
+                    }
                     MaterialSliderItem(
                         icon = Icons.Rounded.Alarm,
                         title = pushWakeFreezeDelayTitle,

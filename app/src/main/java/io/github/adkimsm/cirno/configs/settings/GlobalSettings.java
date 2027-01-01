@@ -23,6 +23,8 @@ public class GlobalSettings {
     public String hookType = HOOK_TYPE_AUTO;
     public String freezerMode = FREEZER_MODE_UID;
     public int freezeDelay = 5;
+    // 开机冻结：systemReady 时对开机被系统拉起的应用按 freezeDelay 排冻结
+    public boolean bootFreeze = true;
     // 仅推送广播唤醒后的保护窗时长（秒），不含 binder/网络等临时解冻
     @SerializedName(value = "pushWakeFreezeDelay", alternate = {"wakeFreezeDelay"})
     public int pushWakeFreezeDelay = 30;

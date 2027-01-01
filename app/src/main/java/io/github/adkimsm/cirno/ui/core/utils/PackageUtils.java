@@ -151,6 +151,10 @@ public class PackageUtils {
                 item.networkCheck = AppConfigs.isNetworkMessageAllowed(pkg, item.userId);
                 item.networkSpeedEnabled = AppConfigs.isNetworkSpeedAllowed(pkg, item.userId);
                 item.blockAutostart = AppConfigs.isAutostartBlocked(pkg, item.userId);
+                item.bluetooth = AppConfigs.isBluetoothUseAllowed(pkg, item.userId);
+                item.scheduledThaw = AppConfigs.isScheduledThawEnabled(pkg, item.userId);
+                item.ignoreBinder = AppConfigs.isIgnoreBinder(pkg, item.userId);
+                item.pushWakeDelayCustom = AppConfigs.getPushWakeFreezeDelayOverride(pkg, item.userId) != null;
                 item.backgroundOomAdj = AppConfigs.getBackgroundOomAdj(pkg, item.userId);
             item.processConfig = !AppConfigs.getExcludedProcesses(pkg, item.userId).isEmpty()
                     || !AppConfigs.getKilledProcesses(pkg, item.userId).isEmpty();

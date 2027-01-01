@@ -117,6 +117,7 @@ class SettingsStateHolder(
     var hookStatus by mutableStateOf<HookStatusRepository.HookStatusSnapshot?>(null)
 
     var freezeDelay by mutableFloatStateOf(globalSettings.freezeDelay.toFloat())
+    var bootFreeze by mutableStateOf(globalSettings.bootFreeze)
     var pushWakeFreezeDelay by mutableFloatStateOf(globalSettings.pushWakeFreezeDelay.toFloat())
     var networkSpeedThreshold by mutableFloatStateOf(globalSettings.networkSpeedThreshold.toFloat())
     var freezerModeIndex by mutableIntStateOf(if (globalSettings.freezerMode == GlobalSettings.FREEZER_MODE_FROZEN) 1 else 0)
@@ -173,6 +174,7 @@ class SettingsStateHolder(
 
     fun syncLocalStateFromSettings(context: Context) {
         freezeDelay = globalSettings.freezeDelay.toFloat()
+        bootFreeze = globalSettings.bootFreeze
         pushWakeFreezeDelay = globalSettings.pushWakeFreezeDelay.toFloat()
         networkSpeedThreshold = globalSettings.networkSpeedThreshold.toFloat()
         freezerModeIndex = if (globalSettings.freezerMode == GlobalSettings.FREEZER_MODE_FROZEN) 1 else 0
@@ -282,6 +284,16 @@ class SettingsStateHolder(
         saveGlobalSettingsAsync("冻结延迟更新失败") {
             globalSettings.freezeDelay = previous
             freezeDelay = previous.toFloat()
+        }
+    }
+
+    fun onBootFreezeChanged(enabled: Boolean) {
+        val previous = globalSettings.bootFreeze
+        bootFreeze = enabled
+        globalSettings.bootFreeze = enabled
+        saveGlobalSettingsAsync("开机冻结更新失败") {
+            globalSettings.bootFreeze = previous
+            bootFreeze = previous
         }
     }
 

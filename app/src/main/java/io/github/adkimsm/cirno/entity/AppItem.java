@@ -30,4 +30,8 @@ public class AppItem {
     public int applicationProcessCount;
     public int frozenProcessCount;
     public boolean processConfig;
+    public boolean bluetooth;
+    public boolean scheduledThaw;
+    public boolean ignoreBinder;
+    public boolean pushWakeDelayCustom;
 }

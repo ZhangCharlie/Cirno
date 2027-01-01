@@ -130,6 +130,10 @@ object AppListRepository {
                 networkCheck = AppConfigs.isNetworkMessageAllowed(packageName, userId)
                 networkSpeedEnabled = AppConfigs.isNetworkSpeedAllowed(packageName, userId)
                 blockAutostart = AppConfigs.isAutostartBlocked(packageName, userId)
+                bluetooth = AppConfigs.isBluetoothUseAllowed(packageName, userId)
+                scheduledThaw = AppConfigs.isScheduledThawEnabled(packageName, userId)
+                ignoreBinder = AppConfigs.isIgnoreBinder(packageName, userId)
+                pushWakeDelayCustom = AppConfigs.getPushWakeFreezeDelayOverride(packageName, userId) != null
                 backgroundOomAdj = AppConfigs.getBackgroundOomAdj(packageName, userId)
                 processConfig = AppConfigs.getExcludedProcesses(packageName, userId).isNotEmpty()
                     || AppConfigs.getKilledProcesses(packageName, userId).isNotEmpty()

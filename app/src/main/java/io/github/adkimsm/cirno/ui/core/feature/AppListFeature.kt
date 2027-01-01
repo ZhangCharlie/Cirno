@@ -31,8 +31,12 @@ enum class AppBadgeKind {
     White,
     BackgroundPlay,
     LocationCheck,
+    Bluetooth,
     NetworkMessage,
     NetworkSpeed,
+    ScheduledThaw,
+    IgnoreBinder,
+    PushWakeDelayCustom,
     ProcessConfig,
     BlockAutostart,
     BackgroundOomAdj,
@@ -55,8 +59,9 @@ data class AppBadgeSpec(
 )
 
 fun AppItem.hasPrimaryAppBadgeConfig(): Boolean =
-    black || white || backgroundPlay || locationCheck != 0 ||
-        networkCheck || networkSpeedEnabled || processConfig || blockAutostart ||
+    black || white || backgroundPlay || locationCheck != 0 || bluetooth ||
+        networkCheck || networkSpeedEnabled || scheduledThaw || ignoreBinder ||
+        pushWakeDelayCustom || processConfig || blockAutostart ||
         AppConfigs.isValidBackgroundOomAdj(backgroundOomAdj)
 
 fun resolveAppPrimaryBadge(
@@ -67,8 +72,12 @@ fun resolveAppPrimaryBadge(
     app.white -> AppBadgeSpec(AppBadgeKind.White, AppBadgeTone.Whitelist)
     app.backgroundPlay -> AppBadgeSpec(AppBadgeKind.BackgroundPlay, AppBadgeTone.Accent)
     app.locationCheck != 0 -> AppBadgeSpec(AppBadgeKind.LocationCheck, AppBadgeTone.Accent)
+    app.bluetooth -> AppBadgeSpec(AppBadgeKind.Bluetooth, AppBadgeTone.Accent)
     app.networkCheck -> AppBadgeSpec(AppBadgeKind.NetworkMessage, AppBadgeTone.Accent)
     app.networkSpeedEnabled -> AppBadgeSpec(AppBadgeKind.NetworkSpeed, AppBadgeTone.Accent)
+    app.scheduledThaw -> AppBadgeSpec(AppBadgeKind.ScheduledThaw, AppBadgeTone.Accent)
+    app.ignoreBinder -> AppBadgeSpec(AppBadgeKind.IgnoreBinder, AppBadgeTone.Secondary)
+    app.pushWakeDelayCustom -> AppBadgeSpec(AppBadgeKind.PushWakeDelayCustom, AppBadgeTone.Secondary)
     app.processConfig -> AppBadgeSpec(AppBadgeKind.ProcessConfig, AppBadgeTone.Secondary)
     app.blockAutostart -> AppBadgeSpec(AppBadgeKind.BlockAutostart, AppBadgeTone.Danger)
     AppConfigs.isValidBackgroundOomAdj(app.backgroundOomAdj) -> AppBadgeSpec(
@@ -90,8 +99,12 @@ fun AppBadgeSpec.label(): String = when (kind) {
     AppBadgeKind.White -> stringResource(R.string.white_app)
     AppBadgeKind.BackgroundPlay -> stringResource(R.string.background_play)
     AppBadgeKind.LocationCheck -> stringResource(R.string.location_check)
+    AppBadgeKind.Bluetooth -> stringResource(R.string.bluetooth_check)
     AppBadgeKind.NetworkMessage -> stringResource(R.string.netreceive_unfreeze)
     AppBadgeKind.NetworkSpeed -> stringResource(R.string.network_speed_check)
+    AppBadgeKind.ScheduledThaw -> stringResource(R.string.scheduled_thaw)
+    AppBadgeKind.IgnoreBinder -> stringResource(R.string.ignore_binder)
+    AppBadgeKind.PushWakeDelayCustom -> stringResource(R.string.push_wake_freeze_delay_app)
     AppBadgeKind.ProcessConfig -> stringResource(R.string.process)
     AppBadgeKind.BlockAutostart -> stringResource(R.string.block_autostart)
     AppBadgeKind.BackgroundOomAdj -> stringResource(R.string.background_oom_level_badge, oomAdj ?: 0)

@@ -2,6 +2,7 @@ package io.github.adkimsm.cirno.hooks.android.activity;
 
 import android.os.Build;
 
+import io.github.adkimsm.cirno.GlobalVars;
 import io.github.adkimsm.cirno.handlers.NotificationExemptionHandler;
 import io.github.adkimsm.cirno.rekernel.ReKernel;
 import io.github.adkimsm.cirno.reflect.CakeHooker;
@@ -79,6 +80,10 @@ public class ActivityManagerSystemReadyHook extends MethodHook {
      * 由进程启动路径排冻结，不依赖这里。
      */
     private static void scheduleBootFreeze() {
+        if (GlobalVars.globalSettings == null || !GlobalVars.globalSettings.bootFreeze) {
+            Log.i("开机冻结: 全局开关关闭，跳过");
+            return;
+        }
         int scheduled = 0;
         for (AppRecord record : AppService.getAllRecordsSnapshot()) {
             if (record.getProcessRecords().isEmpty() || record.isFrozen()) continue;

@@ -186,6 +186,12 @@ private fun MiuixSettingsContent(
                             steps = 28,
                             modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp),
                         )
+                        SwitchPreference(
+                            title = stringResource(R.string.boot_freeze),
+                            summary = stringResource(R.string.boot_freeze_summary),
+                            checked = holder.bootFreeze,
+                            onCheckedChange = { holder.onBootFreezeChanged(it) },
+                        )
                         Text(
                             text = stringResource(R.string.push_wake_freeze_delay) + " | " + holder.pushWakeFreezeDelay.toInt() + " s",
                             modifier = Modifier.padding(17.dp),
