@@ -9,7 +9,7 @@ enum class MainTab {
 
     companion object {
         fun forActive(active: Boolean): List<MainTab> =
-            if (active) listOf(Info, Apps, Monitor, Settings)
+            if (active) listOf(Info, Monitor, Apps, Settings)
             else listOf(Info, Settings)
     }
 }

@@ -35,7 +35,7 @@ class UiStyleTest {
     @Test
     fun resolvesMainTabsByActiveState() {
         assertEquals(
-            listOf(MainTab.Info, MainTab.Apps, MainTab.Monitor, MainTab.Settings),
+            listOf(MainTab.Info, MainTab.Monitor, MainTab.Apps, MainTab.Settings),
             MainTab.forActive(true),
         )
         assertEquals(
