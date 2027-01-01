@@ -20,6 +20,7 @@ import io.github.adkimsm.cirno.services.FreezerService;
 import io.github.adkimsm.cirno.services.BackgroundStartProtection;
 import io.github.adkimsm.cirno.services.OomAdjService;
 import io.github.adkimsm.cirno.threads.FreezerHandler;
+import io.github.adkimsm.cirno.utils.FreezeExemptionChecker;
 import io.github.adkimsm.cirno.utils.SystemChecker;
 import io.github.adkimsm.cirno.virtuals.ActivityRecord;
 
@@ -73,7 +74,9 @@ public class ActivityStatsHook extends MethodHook {
             FreezerService.thaw(appRecord, "进入前台");
         } else {
             OomAdjService.applyForAppAsync(appRecord);
-            FreezerHandler.sendFreezeMessage(appRecord, "进入后台");
+            // 永不冻结类（系统非黑名单/白名单/Xposed 模块）不排冻结
+            if (!FreezeExemptionChecker.isNeverFrozen(appRecord))
+                FreezerHandler.sendFreezeMessage(appRecord, "进入后台");
         }
     }
 
@@ -96,7 +99,9 @@ public class ActivityStatsHook extends MethodHook {
                         && isWindowVisible(pausedRecord.getInstance());
                 changed |= state.reconcilePausedActivity(pausedToken, windowVisible);
             }
-            if (changed && !state.isVisible()) {
+            if (changed && !state.isVisible()
+                    && !FreezeExemptionChecker.isNeverFrozen(appRecord)) {
+                // 永不冻结类只维护 visible 状态，不打对账日志、不排冻结
                 Log.i("前台对账: " + appRecord.getPackageName()
                         + " PAUSED 后窗口不可见，清前台排冻结");
                 onVisibilityTransition(appRecord);

@@ -16,6 +16,24 @@ public class FreezeExemptionChecker {
      * 黑名单只对系统应用有效，作用仅是解除系统应用默认不冻结的限制；
      * 白名单作用是不冻结，黑名单不覆盖白名单与能力豁免。
      */
+    /**
+     * 永不冻结类：白名单、系统应用（非黑名单）、Xposed 模块。
+     * 这类应用不需要前台对账排冻结（visible 状态仍维护供显示）。
+     * 黑名单系统应用不在此列，仍要对账。
+     */
+    public static boolean isNeverFrozen(AppRecord appRecord) {
+        if (appRecord == null)
+            return false;
+        String pkg = appRecord.getPackageName();
+        int userId = appRecord.getUserId();
+        if (AppConfigs.isWhiteApp(pkg, userId))
+            return true;
+        boolean systemApp = PKGUtils.isSystemApp(appRecord.getApplicationInfo());
+        if (systemApp && !AppConfigs.isBlackApp(pkg, userId))
+            return true;
+        return XposedModuleDetector.isXposedModule(appRecord);
+    }
+
     public static FreezeExemption check(AppRecord appRecord) {
         if (appRecord == null || appRecord.isFrozen()) {
             return null;
