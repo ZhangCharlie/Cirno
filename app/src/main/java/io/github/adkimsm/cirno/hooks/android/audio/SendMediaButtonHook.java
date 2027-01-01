@@ -226,7 +226,7 @@ public class SendMediaButtonHook extends MethodHook {
                     // Preserve the pre-existing OEM method family, not a new signature claim.
                     : controller ? LEGACY_SAMSUNG_CONTROLS.contains(method.getName())
                             : MediaHookSignatures.isControl(method, false));
-        }, method -> controlCallback(ownerField));
+        }, method -> controlCallback(ownerField, method.getName()));
     }
 
     private static List<Method> resolveMethods(String name, ClassLoader loader,
@@ -249,7 +249,7 @@ public class SendMediaButtonHook extends MethodHook {
         return methods;
     }
 
-    static CakeHooker.ReplacementCallback controlCallback(String ownerField) {
+    static CakeHooker.ReplacementCallback controlCallback(String ownerField, String methodName) {
         return chain -> {
             MediaDispatchScope scope = null;
             try {
@@ -260,6 +260,12 @@ public class SendMediaButtonHook extends MethodHook {
                 if (record instanceof java.lang.ref.WeakReference<?> reference)
                     record = reference.get();
                 if (scope.claimTarget(record)) {
+                    KeyEvent keyEvent = null;
+                    for (Object arg : chain.getArgs())
+                        if (arg instanceof KeyEvent ke) keyEvent = ke;
+                    logMediaControlArrival(methodName,
+                            (String) CakeReflection.getObjectField(record, "mPackageName"),
+                            CakeReflection.getIntField(record, "mUserId"), keyEvent);
                     MediaControlRecovery.request(
                             (String) CakeReflection.getObjectField(record, "mPackageName"),
                             CakeReflection.getIntField(record, "mUserId"),
@@ -546,9 +552,39 @@ public class SendMediaButtonHook extends MethodHook {
         try {
             if (event == null || event.getAction() != KeyEvent.ACTION_DOWN
                     || event.getRepeatCount() > 0) return;
+            if (arrivalDuplicate(target + "#" + userId)) return;
             var record = target == null ? null : AppService.peek(target, userId);
             Log.i("媒体按键到达 key=" + KeyEvent.keyCodeToString(event.getKeyCode())
                     + "(" + event.getKeyCode() + ") action=DOWN path=" + path
+                    + " target=" + target + " userId=" + userId
+                    + " frozen=" + (record != null && record.isFrozen())
+                    + " ts=" + System.currentTimeMillis());
+        } catch (Throwable ignored) { /* 日志失败不影响派发 */ }
+    }
+
+    private static volatile String lastArrivalKey;
+    private static volatile long lastArrivalAt;
+
+    private static boolean arrivalDuplicate(String key) {
+        long now = SystemClock.uptimeMillis();
+        if (key.equals(lastArrivalKey) && now - lastArrivalAt < 800) return true;
+        lastArrivalKey = key;
+        lastArrivalAt = now;
+        return false;
+    }
+
+    /** mediaControls 路径到达日志：三星实际派发经此（临时解冻媒体按键的来源），
+     *  与 dispatch 到达日志按目标+时间去重，只打一条。 */
+    private static void logMediaControlArrival(String method, String target, int userId,
+            KeyEvent event) {
+        try {
+            if (event != null && (event.getAction() != KeyEvent.ACTION_DOWN
+                    || event.getRepeatCount() > 0)) return;
+            if (arrivalDuplicate(target + "#" + userId)) return;
+            var record = target == null ? null : AppService.peek(target, userId);
+            Log.i("媒体按键到达 key=" + (event == null ? method
+                    : KeyEvent.keyCodeToString(event.getKeyCode()) + "(" + event.getKeyCode() + ")")
+                    + " action=DOWN path=MediaSession method=" + method
                     + " target=" + target + " userId=" + userId
                     + " frozen=" + (record != null && record.isFrozen())
                     + " ts=" + System.currentTimeMillis());
@@ -561,14 +597,11 @@ public class SendMediaButtonHook extends MethodHook {
             try {
                 List<Object> args = chain.getArgs();
                 KeyEvent event = (KeyEvent) args.get(4);
-                if (!mergedReceiver) try {
-                    // 目标是当前 media button session；无 session 时走 holder 广播兜底，那边打日志
-                    Object session = CakeReflection.getObjectField(chain.getThisObject(), "mMediaButtonSession");
-                    if (session != null)
-                        logMediaKeyArrival(event, "MediaSession",
-                                (String) CakeReflection.getObjectField(session, "mPackageName"),
-                                CakeReflection.getIntField(session, "mUserId"));
-                } catch (Throwable ignored) { /* 日志失败不影响派发证据 */ }
+                if (!mergedReceiver) {
+                    // SessionManagerImpl 无 mMediaButtonSession 字段（在 MediaSessionStack），
+                    // 目标由 holder 广播兜底或 mediaControls 路径打，这里只记到达本身
+                    logMediaKeyArrival(event, "MediaSession", null, 0);
+                }
                 // Captured by framework before clearCallingIdentity and carried by its key handler.
                 scope = MediaDispatchScope.dispatch(new MediaDispatchScope.Input(
                         (int) args.get(2), (int) args.get(1), event.getDownTime(),
@@ -605,28 +638,28 @@ public class SendMediaButtonHook extends MethodHook {
                     // 到达日志必须在下面的校验抛异常之前打：三星 mergedReceiver 时
                     // 高优先级接收器（如喜马拉雅 WireControlReceiver）非空会抛
                     // Unverified media receiver selection，此前日志在抛异常之后永远打不出。
+                    // 注意：SessionManagerImpl 无 mMediaButtonSession 字段（只在
+                    // MediaSessionStack），旧代码读它必抛异常被吞、日志永不打。
+                    // 目标解析每步隔离：高优先级接收器 -> last holder -> 未知。
+                    String arrivalTarget = null;
+                    int arrivalUser = 0;
                     try {
                         var high = (ComponentName) CakeReflection.getObjectField(
                                 service, "mHighPriorityMediaKeyReceiver");
-                        Object session = CakeReflection.getObjectField(holder, "mMediaButtonSession");
-                        int uid = session == null ? 0
-                                : CakeReflection.getIntField(session, "mUserId");
-                        if (high != null) {
-                            logMediaKeyArrival(event, "广播兜底", high.getPackageName(), uid);
-                        } else if (session != null) {
-                            logMediaKeyArrival(event, "MediaSession",
-                                    (String) CakeReflection.getObjectField(session, "mPackageName"), uid);
-                        } else {
-                            Object user = CakeReflection.getObjectField(service, "mCurrentFullUserRecord");
-                            Object last = user == null ? null
-                                    : CakeReflection.getObjectField(user, "mLastMediaButtonReceiverHolder");
-                            var comp = last == null ? null : (ComponentName)
-                                    CakeReflection.getObjectField(last, "mComponentName");
-                            logMediaKeyArrival(event, "广播兜底",
-                                    comp == null ? null : comp.getPackageName(),
-                                    last == null ? 0 : CakeReflection.getIntField(last, "mUserId"));
-                        }
-                    } catch (Throwable ignored) { /* 日志失败不影响派发 */ }
+                        if (high != null) arrivalTarget = high.getPackageName();
+                    } catch (Throwable ignored) { /* 继续下一步解析 */ }
+                    if (arrivalTarget == null) try {
+                        Object user = CakeReflection.getObjectField(service, "mCurrentFullUserRecord");
+                        Object last = user == null ? null
+                                : CakeReflection.getObjectField(user, "mLastMediaButtonReceiverHolder");
+                        var comp = last == null ? null : (ComponentName)
+                                CakeReflection.getObjectField(last, "mComponentName");
+                        if (comp != null) arrivalTarget = comp.getPackageName();
+                        if (last != null) arrivalUser = CakeReflection.getIntField(last, "mUserId");
+                    } catch (Throwable ignored) { /* 目标未知也打到达 */ }
+                    // merged 路径入口是 dispatchMediaKeyEventLocked，真实派发走 MediaSession/
+                    // mediaControls，标 MediaSession；真广播兜底只有非 merged 的 holder.send
+                    logMediaKeyArrival(event, "MediaSession", arrivalTarget, arrivalUser);
                     if (!Thread.holdsLock(CakeReflection.getObjectField(service, "mLock"))
                             || CakeReflection.getObjectField(service, "mHighPriorityMediaKeyReceiver") != null)
                         throw new IllegalStateException("Unverified media receiver selection");

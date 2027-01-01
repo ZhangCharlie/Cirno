@@ -442,15 +442,23 @@ public class ReKernel {
                     long[] cooldown = asyncBufferCooldown.computeIfAbsent(
                             key, k -> new long[]{0L, 0L});
                     boolean drain;
+                    String trigger;
+                    long sinceLastMs;
+                    long pendingCount;
                     synchronized (cooldown) {
+                        sinceLastMs = cooldown[0] == 0 ? -1 : now - cooldown[0];
                         if (cooldown[0] == 0
-                                || now - cooldown[0] >= ASYNC_BUFFER_COOLDOWN_MS) {
+                                || sinceLastMs >= ASYNC_BUFFER_COOLDOWN_MS) {
                             drain = true;
+                            trigger = "冷却到期首报";
                         } else if (++cooldown[1] >= ASYNC_BUFFER_COUNT_TRIGGER) {
                             drain = true;
+                            trigger = "累计" + ASYNC_BUFFER_COUNT_TRIGGER + "次";
                         } else {
                             drain = false;
+                            trigger = null;
                         }
+                        pendingCount = cooldown[1];
                         if (drain) {
                             cooldown[0] = now;
                             cooldown[1] = 0;
@@ -458,11 +466,15 @@ public class ReKernel {
                     }
                     if (!drain) {
                         Log.d(tag + " Binder/" + reason + " 冷却中不解冻 "
-                                + appRecord.getPackageNameWithUser());
+                                + appRecord.getPackageNameWithUser()
+                                + " count=" + pendingCount + "/" + ASYNC_BUFFER_COUNT_TRIGGER
+                                + " sinceLastDrainMs=" + sinceLastMs);
                         continue;
                     }
                     FreezerService.temporaryUnfreezeForBinder(appRecord,
-                            tag + " Binder/" + reason,
+                            tag + " Binder/" + reason + "(" + trigger
+                                    + ",距上次排空" + (sinceLastMs < 0 ? "首报"
+                                            : sinceLastMs / 1000 + "s") + ")",
                             ASYNC_BUFFER_THAW_INTERVAL_MS);
                 }
             } catch (Exception e) {

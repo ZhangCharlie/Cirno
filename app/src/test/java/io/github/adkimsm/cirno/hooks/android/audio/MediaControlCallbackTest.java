@@ -18,7 +18,7 @@ public class MediaControlCallbackTest {
     }
 
     private CakeHooker.ReplacementCallback callback(String field) {
-        return SendMediaButtonHook.controlCallback(field);
+        return SendMediaButtonHook.controlCallback(field, "play");
     }
 
     private XposedInterface.Chain chain(Object owner, int[] calls, Object result, Throwable error) {
