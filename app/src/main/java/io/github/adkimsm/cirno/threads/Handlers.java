@@ -25,7 +25,7 @@ public class Handlers {
     public static final Handler rekernel = makeHandler("ReKernel");
     public static final Handler cgroup = makeHandlerBackground("CgroupReap");
     public static final Handler binder = makeHandler("Binder");
-    public static final Handler log = makeHandlerBackground("Log");
+    public static final Handler log = makeHandlerForeground("Log"); // 前台优先级：息屏唤醒窗口短，日志须及时落盘
     public static final Handler config = makeHandlerBackground("Config");
     public static final Handler broadcast = makeHandlerBackground("Broadcast");
 
