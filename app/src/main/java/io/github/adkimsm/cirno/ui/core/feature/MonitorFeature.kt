@@ -72,7 +72,9 @@ fun rememberMonitorScreenState(viewModel: MonitorViewModel): MonitorScreenState 
     }
 
     LaunchedEffect(isActive.value) {
-        viewModel.getMonitorApps()
+        // 首次进入才整页 loading；已加载过回前台只静默动态刷新，
+        // 保留现有列表原地更新，不闪 loading、不丢滚动位置。
+        viewModel.getMonitorApps(showLoading = !viewModel.hasLoadedOnce.value)
         while (isActive.value) {
             delay(MONITOR_POLL_INTERVAL_MS)
             viewModel.getMonitorApps(showLoading = false)

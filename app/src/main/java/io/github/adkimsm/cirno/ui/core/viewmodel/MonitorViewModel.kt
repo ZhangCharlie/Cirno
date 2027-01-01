@@ -49,7 +49,9 @@ class MonitorViewModel : ViewModel() {
         if (monitorAppsJob?.isActive == true) {
             return
         }
-        if (showLoading) {
+        // 已加载过后永不整页 loading：静默刷新保留现有列表，
+        // 新数据回来后原地替换（_filterApps 只在取数完成后赋值，不清空）。
+        if (showLoading && !_hasLoadedOnce.value) {
             _updatedApps.value = false
         }
         monitorAppsJob = viewModelScope.launch {
