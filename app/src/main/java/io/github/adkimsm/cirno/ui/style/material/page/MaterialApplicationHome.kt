@@ -14,6 +14,7 @@ import androidx.compose.material.icons.rounded.BatteryChargingFull
 import androidx.compose.material.icons.rounded.Block
 import androidx.compose.material.icons.rounded.DoNotDisturbOn
 import androidx.compose.material.icons.rounded.Layers
+import androidx.compose.material.icons.rounded.Bluetooth
 import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material.icons.rounded.Memory
 import androidx.compose.material.icons.rounded.MusicNote
@@ -78,6 +79,8 @@ fun MaterialApplicationHome(
     val batteryOptSharedSummary = stringResource(R.string.battery_optimization_shared_state)
     val backgroundPlayTitle = stringResource(R.string.background_play)
     val locationCheckTitle = stringResource(R.string.location_check)
+    val bluetoothCheckTitle = stringResource(R.string.bluetooth_check)
+    val ignoreBinderTitle = stringResource(R.string.ignore_binder)
     val netReceiveTitle = stringResource(R.string.netreceive_unfreeze)
     val packetRequiredSummary = stringResource(R.string.packet_required_summary)
     val networkSpeedCheckTitle = stringResource(R.string.network_speed_check)
@@ -158,6 +161,24 @@ fun MaterialApplicationHome(
                         enabled = !holder.userWhitelist,
                     ) {
                         holder.onLocationUseChanged(it, whitelistExemptionBlocked)
+                    }
+                    MaterialSwitchItem(
+                        icon = Icons.Rounded.Bluetooth,
+                        title = bluetoothCheckTitle,
+                        summary = null,
+                        checked = holder.bluetoothUse,
+                        enabled = !holder.userWhitelist,
+                    ) {
+                        holder.onBluetoothUseChanged(it, whitelistExemptionBlocked)
+                    }
+                    MaterialSwitchItem(
+                        icon = Icons.Rounded.Block,
+                        title = ignoreBinderTitle,
+                        summary = null,
+                        checked = holder.ignoreBinder,
+                        enabled = true,
+                    ) {
+                        holder.onIgnoreBinderChanged(it)
                     }
                     MaterialSwitchItem(
                         icon = Icons.Rounded.WifiTethering,

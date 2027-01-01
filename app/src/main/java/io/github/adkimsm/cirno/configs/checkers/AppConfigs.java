@@ -66,6 +66,10 @@ public class AppConfigs {
                 return getSafeSettings().backgroundPlayApps;
             case ALLOW_LOCATION:
                 return getSafeSettings().locationUseApps;
+            case ALLOW_BLUETOOTH:
+                return getSafeSettings().bluetoothApps;
+            case IGNORE_BINDER:
+                return getSafeSettings().ignoreBinderApps;
             case ALLOW_NETWORK_MESSAGE:
                 return getSafeSettings().networkMessageApps;
             case ALLOW_NETWORK_SPEED:
@@ -159,6 +163,10 @@ public class AppConfigs {
         return hasCapability(pkg, userId, Capability.ALLOW_LOCATION);
     }
 
+    public static boolean isBluetoothUseAllowed(String pkg, int userId) {
+        return hasCapability(pkg, userId, Capability.ALLOW_BLUETOOTH);
+    }
+
     public static boolean isNetworkMessageAllowed(String pkg, int userId) {
         return hasCapability(pkg, userId, Capability.ALLOW_NETWORK_MESSAGE);
     }
@@ -198,6 +206,18 @@ public class AppConfigs {
 
     public static void setLocationUseAllowed(String pkg, int userId, boolean allowed) {
         setCapability(pkg, userId, Capability.ALLOW_LOCATION, allowed);
+    }
+
+    public static void setBluetoothUseAllowed(String pkg, int userId, boolean allowed) {
+        setCapability(pkg, userId, Capability.ALLOW_BLUETOOTH, allowed);
+    }
+
+    public static boolean isIgnoreBinder(String pkg, int userId) {
+        return hasCapability(pkg, userId, Capability.IGNORE_BINDER);
+    }
+
+    public static void setIgnoreBinder(String pkg, int userId, boolean ignored) {
+        setCapability(pkg, userId, Capability.IGNORE_BINDER, ignored);
     }
 
     public static void setNetworkMessageAllowed(String pkg, int userId, boolean allowed) {

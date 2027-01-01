@@ -9,6 +9,8 @@ public class ApplicationSettings {
     public Set<String> blackApps = new HashSet<>();
     public Set<String> backgroundPlayApps = new HashSet<>();
     public Set<String> locationUseApps = new HashSet<>();
+    public Set<String> bluetoothApps = new HashSet<>();
+    public Set<String> ignoreBinderApps = new HashSet<>();
     public Set<String> whiteApps = new HashSet<>();
     public Set<String> networkMessageApps = new HashSet<>();
     public Set<String> networkSpeedApps = new HashSet<>();
@@ -31,6 +33,8 @@ public class ApplicationSettings {
         if (target.blackApps == null) target.blackApps = new HashSet<>();
         if (target.backgroundPlayApps == null) target.backgroundPlayApps = new HashSet<>();
         if (target.locationUseApps == null) target.locationUseApps = new HashSet<>();
+        if (target.bluetoothApps == null) target.bluetoothApps = new HashSet<>();
+        if (target.ignoreBinderApps == null) target.ignoreBinderApps = new HashSet<>();
         if (target.whiteApps == null) target.whiteApps = new HashSet<>();
         if (target.networkMessageApps == null) target.networkMessageApps = new HashSet<>();
         if (target.networkSpeedApps == null) target.networkSpeedApps = new HashSet<>();

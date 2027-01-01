@@ -160,6 +160,23 @@ fun MiuixApplicationHome(
                                         )
 
                                         SwitchPreference(
+                                            title = stringResource(R.string.bluetooth_check),
+                                            checked = holder.bluetoothUse,
+                                            enabled = !holder.userWhitelist,
+                                            onCheckedChange = {
+                                                holder.onBluetoothUseChanged(it, whitelistExemptionBlocked)
+                                            },
+                                        )
+
+                                        SwitchPreference(
+                                            title = stringResource(R.string.ignore_binder),
+                                            checked = holder.ignoreBinder,
+                                            onCheckedChange = {
+                                                holder.onIgnoreBinderChanged(it)
+                                            },
+                                        )
+
+                                        SwitchPreference(
                                             title = stringResource(R.string.netreceive_unfreeze),
                                             summary = if (holder.packetAvailable == true) null else stringResource(R.string.packet_required_summary),
                                             checked = holder.networkMessage,

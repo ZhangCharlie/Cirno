@@ -410,7 +410,7 @@ public class ReKernel {
                 for (AppRecord appRecord : appRecords) {
                     if (appRecord == null)
                         continue;
-                    FreezerService.temporaryUnfreezeIfNeed(appRecord,
+                    FreezerService.temporaryUnfreezeForBinder(appRecord,
                             tag + " Binder/" + reason,
                             TEMP_UNFREEZE_INTERVAL_MS);
                 }

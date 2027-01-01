@@ -16,6 +16,8 @@
   <string name="direct_app">Force freeze</string>
   <string name="background_play">Background play</string>
   <string name="location_check">Location Check</string>
+  <string name="bluetooth_check">Bluetooth Use</string>
+  <string name="ignore_binder">Ignore Binder</string>
   <string name="other_config">Other Config</string>
   <string name="not_active">This module has not been activated by Xposed!</string>
   <string name="app_list">App list</string>

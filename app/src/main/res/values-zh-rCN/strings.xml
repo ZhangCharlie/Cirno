@@ -16,6 +16,8 @@
   <string name="direct_app">强制冻结</string>
   <string name="background_play">后台播放</string>
   <string name="location_check">后台定位</string>
+  <string name="bluetooth_check">后台蓝牙</string>
+  <string name="ignore_binder">无视 Binder</string>
   <string name="other_config">其他配置</string>
   <string name="not_active">此模块尚未被 Xposed 激活！</string>
   <string name="app_list">应用列表</string>

@@ -52,7 +52,7 @@ public class HansKernelUnfreezeHook extends MethodHook {
                     return;
 
                 switch (type) {
-                    case BINDER_SYNC_TYPE -> FreezerService.temporaryUnfreezeIfNeed(targetUid, "Hans Binder", TEMP_UNFREEZE_INTERVAL_MS);
+                    case BINDER_SYNC_TYPE -> FreezerService.temporaryUnfreezeForBinder(targetUid, "Hans Binder", TEMP_UNFREEZE_INTERVAL_MS);
                     case SIGNAL_TYPE -> {
                         if (!isHandledSignal(code))
                             return;

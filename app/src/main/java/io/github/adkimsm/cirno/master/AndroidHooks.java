@@ -56,6 +56,7 @@ import io.github.adkimsm.cirno.hooks.android.input.InputMethodManagerService;
 import io.github.adkimsm.cirno.hooks.android.location.ListenerRegisterHook;
 import io.github.adkimsm.cirno.hooks.android.location.ListenerUnregisterHook;
 import io.github.adkimsm.cirno.hooks.android.location.ProviderRegistrationHook;
+import io.github.adkimsm.cirno.hooks.android.bluetooth.BluetoothAppOpHook;
 import io.github.adkimsm.cirno.services.LocationEvidence;
 import io.github.adkimsm.cirno.hooks.android.notification.NotificationHook;
 import io.github.adkimsm.cirno.hooks.android.notification.NotificationCancellationHook;
@@ -152,6 +153,7 @@ public class AndroidHooks {
         AudioPlaybackEvidence.start();
         MediaControlRecovery.start();
         LocationEvidence.start(Build.VERSION.SDK_INT);
+        io.github.adkimsm.cirno.services.BluetoothEvidence.start();
         io.github.adkimsm.cirno.services.RecordingEvidence.start();
 
         // Config
@@ -177,6 +179,8 @@ public class AndroidHooks {
         new PlayerBanHook(classLoader).install();
         sSendMediaButtonHook = new SendMediaButtonHook(classLoader);
         sSendMediaButtonHook.install();
+        // Bluetooth (AppOps note/start/finish)
+        new BluetoothAppOpHook(classLoader).install();
         // Location
         new ListenerRegisterHook(classLoader).install();
         new ListenerUnregisterHook(classLoader).install();
@@ -349,6 +353,7 @@ public class AndroidHooks {
         MediaControlRecovery.stopForHotReload();
         io.github.adkimsm.cirno.services.ComponentStartRecovery.stop();
         LocationEvidence.stopForHotReload();
+        io.github.adkimsm.cirno.services.BluetoothEvidence.stopForHotReload();
         io.github.adkimsm.cirno.services.RecordingEvidence.stopForHotReload();
         if (sServiceExecutionHook != null) {
             sServiceExecutionHook.unhook();

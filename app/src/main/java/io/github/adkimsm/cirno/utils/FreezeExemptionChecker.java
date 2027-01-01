@@ -81,6 +81,10 @@ public class FreezeExemptionChecker {
                     && io.github.adkimsm.cirno.services.LocationEvidence.isExempt(appRecord)) {
                 return FreezeExemption.LOCATION;
             }
+            if (AppConfigs.isBluetoothUseAllowed(pkg, userId)
+                    && io.github.adkimsm.cirno.services.BluetoothEvidence.isExempt(appRecord)) {
+                return FreezeExemption.BLUETOOTH;
+            }
             if (io.github.adkimsm.cirno.services.RecordingEvidence.isExempt(appRecord)) {
                 return FreezeExemption.RECORDING;
             }

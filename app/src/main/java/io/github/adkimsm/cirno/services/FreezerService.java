@@ -166,6 +166,12 @@ public class FreezerService {
                     "跳过冻结 " + appRecord.getPackageNameWithUser() + " (播放音频中)");
             // Trusted playback is refreshed by player/session events and on-demand
             // P1.4 deferral; candidate/UNKNOWN states retain their bounded recheck chain.
+        } else if (exemption == FreezeExemption.BLUETOOTH) {
+            long remaining = BluetoothEvidence.remainingMs(appRecord);
+            logFreezeSkip(appRecord,
+                    "延后冻结 " + appRecord.getPackageNameWithUser()
+                            + " (使用蓝牙中, " + remaining + "ms后复检)");
+            FreezerHandler.sendTemporaryFreezeMessage(appRecord, remaining, "蓝牙复检");
         } else if (exemption == FreezeExemption.RECORDING) {
             long remaining = RecordingEvidence.remainingMs(appRecord);
             logFreezeSkip(appRecord,
@@ -466,6 +472,16 @@ public class FreezerService {
     }
 
     public static void temporaryUnfreezeIfNeed(int uid, String reason, long interval) {
+        temporaryUnfreezeIfNeed(uid, reason, interval, false);
+    }
+
+    /** binder 来源的临时解冻：开启「无视 Binder」的应用不解冻。 */
+    public static void temporaryUnfreezeForBinder(int uid, String reason, long interval) {
+        temporaryUnfreezeIfNeed(uid, reason, interval, true);
+    }
+
+    private static void temporaryUnfreezeIfNeed(int uid, String reason, long interval,
+            boolean binder) {
         List<AppRecord> appRecords = AppService.getByUid(uid);
         if (appRecords.isEmpty())
             return;
@@ -474,7 +490,7 @@ public class FreezerService {
             if (appRecord == null)
                 continue;
 
-            temporaryUnfreezeIfNeed(appRecord, reason, interval);
+            temporaryUnfreezeIfNeed(appRecord, reason, interval, binder);
         }
     }
 
@@ -483,8 +499,28 @@ public class FreezerService {
     }
 
     public static void temporaryUnfreezeIfNeed(AppRecord appRecord, String reason, long interval) {
+        temporaryUnfreezeIfNeed(appRecord, reason, interval, false);
+    }
+
+    /** binder 来源的临时解冻：开启「无视 Binder」的应用不解冻。 */
+    public static void temporaryUnfreezeForBinder(AppRecord appRecord, String reason,
+            long interval) {
+        temporaryUnfreezeIfNeed(appRecord, reason, interval, true);
+    }
+
+    private static void temporaryUnfreezeIfNeed(AppRecord appRecord, String reason,
+            long interval, boolean binder) {
         if (appRecord == null)
             return;
+
+        if (binder && AppConfigs.isIgnoreBinder(appRecord.getPackageName(),
+                appRecord.getUserId())) {
+            if (shouldLogApp(appRecord)) {
+                Log.d("无视 Binder 解冻 " + appRecord.getPackageNameWithUser()
+                        + " (" + normalizeReason(reason, DEFAULT_THAW_REASON) + ")");
+            }
+            return;
+        }
 
         boolean blacklisted = AppConfigs.isBlackApp(appRecord.getPackageName(), appRecord.getUserId());
         if (!blacklisted && appRecord.isSystem()) {
@@ -533,7 +569,6 @@ public class FreezerService {
         return switch (exemption) {
             case VISIBLE -> "应用前台";
             case WHITELIST -> "白名单";
-            case BLACKLIST -> "黑名单";
             case INPUT -> "当前输入法";
             case AUTOFILL -> "自动填充服务";
             case CREDENTIAL -> "通行密钥服务";
@@ -542,6 +577,7 @@ public class FreezerService {
             case WAITING_PUSH_RESPONSE -> "等待推送响应";
             case AUDIO -> "播放音频中";
             case LOCATION -> "定位中";
+            case BLUETOOTH -> "使用蓝牙中";
             case RECORDING -> "录音中";
             case CAMERA -> "使用摄像头中";
             case OVERLAY -> "显示悬浮窗中";

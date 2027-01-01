@@ -126,7 +126,7 @@ public class NkBinderService {
                                     if (appRecord == null)
                                         return;
 
-                                    FreezerService.temporaryUnfreezeIfNeed(appRecord, "nkBinder 同步Binder(from_uid=" + fromUid + ")", TEMP_UNFREEZE_INTERVAL_MS);
+                                    FreezerService.temporaryUnfreezeForBinder(appRecord, "nkBinder 同步Binder(from_uid=" + fromUid + ")", TEMP_UNFREEZE_INTERVAL_MS);
                                 }
                                 case "signal" -> {
                                     int toPid = getIntParam(params, "to_pid");

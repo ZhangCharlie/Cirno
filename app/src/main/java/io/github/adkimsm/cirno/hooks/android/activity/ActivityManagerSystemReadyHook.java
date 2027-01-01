@@ -13,6 +13,9 @@ import io.github.adkimsm.cirno.services.NetworkSpeedMonitor;
 import io.github.adkimsm.cirno.services.NetworkStateMonitor;
 import io.github.adkimsm.cirno.services.AudioPlaybackEvidence;
 import io.github.adkimsm.cirno.services.AppService;
+import io.github.adkimsm.cirno.entity.AppRecord;
+import io.github.adkimsm.cirno.log.Log;
+import io.github.adkimsm.cirno.threads.FreezerHandler;
 import io.github.adkimsm.cirno.utils.FrozenRW;
 import io.github.adkimsm.cirno.utils.InputMethodData;
 import io.github.adkimsm.cirno.utils.ReflectUtils;
@@ -61,9 +64,27 @@ public class ActivityManagerSystemReadyHook extends MethodHook {
                 InputMethodData.initFromSettingsWithRetry();
                 NotificationExemptionHandler.onSystemReady();
                 io.github.adkimsm.cirno.master.AndroidHooks.completeComponentStartRecovery();
+                scheduleBootFreeze();
             }
         })
         };
     }
 
+
+    /**
+     * 开机冻结：systemReady 时已在运行的应用（开机被系统拉起、进程启动时
+     * Cirno 还没就绪而没排上冻结的）统一按 freezeDelay 排一次冻结检查。
+     * 走现有冻结消息与豁免复检：前台可见、白名单、系统应用默认不冻结、
+     * 定位/蓝牙等豁免命中都会跳过；systemReady 之后被拉起的应用
+     * 由进程启动路径排冻结，不依赖这里。
+     */
+    private static void scheduleBootFreeze() {
+        int scheduled = 0;
+        for (AppRecord record : AppService.getAllRecordsSnapshot()) {
+            if (record.getProcessRecords().isEmpty() || record.isFrozen()) continue;
+            FreezerHandler.sendFreezeMessage(record, "开机冻结");
+            scheduled++;
+        }
+        Log.i("开机冻结: 已为 " + scheduled + " 个应用排冻结检查");
+    }
 }

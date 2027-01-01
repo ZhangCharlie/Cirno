@@ -35,12 +35,12 @@ public class FreezeStateSupervisorHook extends MethodHook {
                     if (CMD_BBL.equals(cmd)) {
                         // Binder 同步调用被阻塞
                         int targetUid = Integer.parseInt(args[2]);
-                        FreezerService.temporaryUnfreezeIfNeed(targetUid, "Vivo Binder", TEMP_UNFREEZE_INTERVAL_MS);
+                        FreezerService.temporaryUnfreezeForBinder(targetUid, "Vivo Binder", TEMP_UNFREEZE_INTERVAL_MS);
 
                     } else if (CMD_BFL.equals(cmd)) {
                         // Binder 缓冲区满
                         int targetUid = Integer.parseInt(args[2]);
-                        FreezerService.temporaryUnfreezeIfNeed(targetUid, "Vivo BinderFull", TEMP_UNFREEZE_INTERVAL_MS);
+                        FreezerService.temporaryUnfreezeForBinder(targetUid, "Vivo BinderFull", TEMP_UNFREEZE_INTERVAL_MS);
                     }
                 } catch (NumberFormatException e) {
                     // 忽略参数解析错误

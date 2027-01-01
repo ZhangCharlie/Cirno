@@ -6,7 +6,6 @@ import java.util.Map;
 public enum FreezeExemption {
     VISIBLE("VISIBLE", "\uD83D\uDC41 应用前台"),
     WHITELIST("WHITELIST", "\uD83E\uDEE1 白名单"),
-    BLACKLIST("BLACKLIST", "\u26D4 黑名单"),
     INPUT("INPUT", "\u2328 输入法"),
     AUTOFILL("AUTOFILL", "自动填充服务"),
     CREDENTIAL("CREDENTIAL", "通行密钥服务"),
@@ -15,6 +14,7 @@ public enum FreezeExemption {
     WAITING_PUSH_RESPONSE("WAITING_PUSH_RESPONSE", "\uD83D\uDCF0 等待推送响应"),
     AUDIO("AUDIO", "\uD83C\uDFB5 播放音频中"),
     LOCATION("LOCATION", "\uD83D\uDCCD 定位中"),
+    BLUETOOTH("BLUETOOTH", "\uD83D\uDCF6 使用蓝牙中"),
     RECORDING("RECORDING", "\uD83C\uDF99\uFE0F 录音中"),
     CAMERA("CAMERA", "使用摄像头中"),
     OVERLAY("OVERLAY", "🪟 显示悬浮窗中"),

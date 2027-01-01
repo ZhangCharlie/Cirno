@@ -140,6 +140,8 @@ class AppConfigStateHolder(
         get() = GlobalSettings.BATTERY_OPT_MODE_APP == GlobalVars.globalSettings?.batteryOptimizationMode
     var backgroundPlay by mutableStateOf(AppConfigs.isBackgroundPlayAllowed(packageName, userId))
     var locationUse by mutableStateOf(AppConfigs.isLocationUseAllowed(packageName, userId))
+    var bluetoothUse by mutableStateOf(AppConfigs.isBluetoothUseAllowed(packageName, userId))
+    var ignoreBinder by mutableStateOf(AppConfigs.isIgnoreBinder(packageName, userId))
     var networkMessage by mutableStateOf(AppConfigs.isNetworkMessageAllowed(packageName, userId))
     var networkSpeed by mutableStateOf(AppConfigs.isNetworkSpeedAllowed(packageName, userId))
     var ongoingNotification by mutableStateOf(AppConfigs.isOngoingNotificationAllowed(packageName, userId))
@@ -239,6 +241,7 @@ class AppConfigStateHolder(
         val prevUserWhite = userWhitelist
         val prevBackground = backgroundPlay
         val prevLocation = locationUse
+        val prevBluetooth = bluetoothUse
         val prevNetwork = networkMessage
         val prevNetworkSpeed = networkSpeed
         val prevOngoingNotification = ongoingNotification
@@ -252,6 +255,8 @@ class AppConfigStateHolder(
             AppConfigs.setBackgroundPlayAllowed(packageName, userId, false)
             locationUse = false
             AppConfigs.setLocationUseAllowed(packageName, userId, false)
+            bluetoothUse = false
+            AppConfigs.setBluetoothUseAllowed(packageName, userId, false)
             networkMessage = false
             AppConfigs.setNetworkMessageAllowed(packageName, userId, false)
             networkSpeed = false
@@ -270,6 +275,8 @@ class AppConfigStateHolder(
                 AppConfigs.setBackgroundPlayAllowed(packageName, userId, prevBackground)
                 locationUse = prevLocation
                 AppConfigs.setLocationUseAllowed(packageName, userId, prevLocation)
+                bluetoothUse = prevBluetooth
+                AppConfigs.setBluetoothUseAllowed(packageName, userId, prevBluetooth)
                 networkMessage = prevNetwork
                 AppConfigs.setNetworkMessageAllowed(packageName, userId, prevNetwork)
                 networkSpeed = prevNetworkSpeed
@@ -376,6 +383,32 @@ class AppConfigStateHolder(
         saveApplicationSettingsAsync("定位配置更新失败") { error ->
             locationUse = previous
             AppConfigs.setLocationUseAllowed(packageName, userId, previous)
+            showToast(error)
+        }
+    }
+
+    fun onBluetoothUseChanged(checked: Boolean, whitelistBlockedText: String) {
+        if (userWhitelist && checked) {
+            showToast(whitelistBlockedText)
+            return
+        }
+        val previous = bluetoothUse
+        bluetoothUse = checked
+        AppConfigs.setBluetoothUseAllowed(packageName, userId, checked)
+        saveApplicationSettingsAsync("蓝牙配置更新失败") { error ->
+            bluetoothUse = previous
+            AppConfigs.setBluetoothUseAllowed(packageName, userId, previous)
+            showToast(error)
+        }
+    }
+
+    fun onIgnoreBinderChanged(checked: Boolean) {
+        val previous = ignoreBinder
+        ignoreBinder = checked
+        AppConfigs.setIgnoreBinder(packageName, userId, checked)
+        saveApplicationSettingsAsync("无视 Binder 配置更新失败") { error ->
+            ignoreBinder = previous
+            AppConfigs.setIgnoreBinder(packageName, userId, previous)
             showToast(error)
         }
     }
