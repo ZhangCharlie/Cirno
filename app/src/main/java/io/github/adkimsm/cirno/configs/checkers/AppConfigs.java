@@ -320,6 +320,46 @@ public class AppConfigs {
         return getBackgroundOomAdj(pkg, userId) != BACKGROUND_OOM_ADJ_DEFAULT;
     }
 
+    public static final int PUSH_WAKE_FREEZE_DELAY_MIN = 1;
+    public static final int PUSH_WAKE_FREEZE_DELAY_MAX = 120;
+
+    /** 该应用单独设置的推送唤醒冻结延迟（秒）；未设置返回 null（跟随全局）。 */
+    public static Integer getPushWakeFreezeDelayOverride(String pkg, int userId) {
+        if (pkg == null || pkg.isEmpty()) {
+            return null;
+        }
+        var map = getSafeSettings().pushWakeFreezeDelayApps;
+        if (map.isEmpty()) {
+            return null;
+        }
+        Integer delay = map.get(PolicyKey.of(pkg, userId));
+        if (delay == null || delay < PUSH_WAKE_FREEZE_DELAY_MIN || delay > PUSH_WAKE_FREEZE_DELAY_MAX) {
+            return null;
+        }
+        return delay;
+    }
+
+    /** 生效的推送唤醒冻结延迟（秒）：有 per-app 覆盖用覆盖值，否则用全局值。 */
+    public static int getPushWakeFreezeDelay(String pkg, int userId, int globalDefault) {
+        Integer override = getPushWakeFreezeDelayOverride(pkg, userId);
+        return override != null ? override : globalDefault;
+    }
+
+    /** seconds <= 0 表示清除覆盖、跟随全局；其余钳制到 1-120。 */
+    public static void setPushWakeFreezeDelay(String pkg, int userId, int seconds) {
+        if (pkg == null || pkg.isEmpty()) {
+            return;
+        }
+        String key = PolicyKey.of(pkg, userId);
+        if (seconds <= 0) {
+            getSafeSettings().pushWakeFreezeDelayApps.remove(key);
+        } else {
+            int clamped = Math.max(PUSH_WAKE_FREEZE_DELAY_MIN,
+                    Math.min(PUSH_WAKE_FREEZE_DELAY_MAX, seconds));
+            getSafeSettings().pushWakeFreezeDelayApps.put(key, clamped);
+        }
+    }
+
     public static void setBackgroundOomAdj(String pkg, int userId, int adj) {
         if (pkg == null || pkg.isEmpty()) {
             return;

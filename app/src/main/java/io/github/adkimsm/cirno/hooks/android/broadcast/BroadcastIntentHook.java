@@ -6,6 +6,7 @@ import java.lang.reflect.Method;
 import java.util.List;
 
 import io.github.adkimsm.cirno.GlobalVars;
+import io.github.adkimsm.cirno.configs.checkers.AppConfigs;
 import io.github.adkimsm.cirno.entity.AppRecord;
 import io.github.adkimsm.cirno.framework.HookTarget;
 import io.github.adkimsm.cirno.framework.MethodHook;
@@ -109,7 +110,8 @@ public class BroadcastIntentHook extends MethodHook {
                 FreezerService.temporaryUnfreezeIfNeed(
                         appRecord,
                         FreezerService.REASON_MESSAGE_PUSH,
-                        1000L * GlobalVars.globalSettings.wakeFreezeDelay
+                        1000L * AppConfigs.getPushWakeFreezeDelay(
+                                packageName, userId, GlobalVars.globalSettings.pushWakeFreezeDelay)
                 );
             } catch (Throwable throwable) {
                 Log.w("广播异步处理推送 package=" + packageName + " userId=" + userId, throwable);

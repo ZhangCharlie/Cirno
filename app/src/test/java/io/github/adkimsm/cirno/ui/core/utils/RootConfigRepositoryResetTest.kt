@@ -33,7 +33,7 @@ class RootConfigRepositoryResetTest {
         hookType = GlobalSettings.HOOK_TYPE_MILLET
         freezerMode = GlobalSettings.FREEZER_MODE_FROZEN
         freezeDelay = 20
-        wakeFreezeDelay = 90
+        pushWakeFreezeDelay = 90
         networkSpeedThreshold = 524288
         batteryOptimizationMode = GlobalSettings.BATTERY_OPT_MODE_APP
         logLevel = GlobalSettings.LOG_LEVEL_DEBUG
@@ -78,7 +78,7 @@ class RootConfigRepositoryResetTest {
         assertEquals(GlobalSettings.HOOK_TYPE_AUTO, currentGlobal.hookType)
         assertEquals(GlobalSettings.FREEZER_MODE_UID, currentGlobal.freezerMode)
         assertEquals(5, currentGlobal.freezeDelay)
-        assertEquals(30, currentGlobal.wakeFreezeDelay)
+        assertEquals(30, currentGlobal.pushWakeFreezeDelay)
         assertEquals(102400, currentGlobal.networkSpeedThreshold)
         assertEquals(GlobalSettings.BATTERY_OPT_MODE_DISABLED, currentGlobal.batteryOptimizationMode)
         assertEquals(GlobalSettings.LOG_LEVEL_INFO, currentGlobal.logLevel)

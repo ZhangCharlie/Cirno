@@ -187,13 +187,13 @@ private fun MiuixSettingsContent(
                             modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp),
                         )
                         Text(
-                            text = stringResource(R.string.wake_freeze_delay) + " | " + holder.wakeFreezeDelay.toInt() + " s",
+                            text = stringResource(R.string.push_wake_freeze_delay) + " | " + holder.pushWakeFreezeDelay.toInt() + " s",
                             modifier = Modifier.padding(17.dp),
                         )
                         Slider(
-                            value = holder.wakeFreezeDelay,
-                            onValueChange = { holder.wakeFreezeDelay = it },
-                            onValueChangeFinished = { holder.commitWakeFreezeDelay() },
+                            value = holder.pushWakeFreezeDelay,
+                            onValueChange = { holder.pushWakeFreezeDelay = it },
+                            onValueChangeFinished = { holder.commitPushWakeFreezeDelay() },
                             valueRange = 1f..120f,
                             steps = 118,
                             modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp),

@@ -49,6 +49,7 @@ import top.yukonga.miuix.kmp.basic.InputField
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.SearchBar
+import top.yukonga.miuix.kmp.basic.Slider
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.blur.isRenderEffectSupported
@@ -203,6 +204,29 @@ fun MiuixApplicationHome(
                                     onSelectedIndexChange = {
                                         holder.onBackgroundOomAdjPresetSelected(it, backgroundOomAdjUpdateFailed)
                                     },
+                                )
+
+                                Text(
+                                    text = stringResource(R.string.push_wake_freeze_delay_app) + " | " +
+                                        if (holder.pushWakeFreezeDelay.toInt() <= 0) {
+                                            stringResource(R.string.push_wake_freeze_delay_follow_global) +
+                                                " (${holder.globalPushWakeFreezeDelay} s)"
+                                        } else {
+                                            "${holder.pushWakeFreezeDelay.toInt()} s"
+                                        },
+                                    modifier = Modifier.padding(start = 17.dp, end = 17.dp, top = 12.dp),
+                                )
+                                Slider(
+                                    value = holder.pushWakeFreezeDelay,
+                                    onValueChange = { holder.pushWakeFreezeDelay = it },
+                                    onValueChangeFinished = {
+                                        holder.commitPushWakeFreezeDelay(
+                                            context.getString(R.string.push_wake_freeze_delay_update_failed)
+                                        )
+                                    },
+                                    valueRange = 0f..120f,
+                                    steps = 119,
+                                    modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp),
                                 )
 
                                 SwitchPreference(

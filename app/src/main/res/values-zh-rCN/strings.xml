@@ -36,7 +36,10 @@
   <string name="freezer_v2_unavailable">此设备不支持 cgroup v2 冻结：UID 模式与 Frozen 模式均不可用。</string>
   <string name="frozen_cgroup_init_failed">Frozen cgroup 初始化失败：Frozen 模式可能无法正常工作。</string>
   <string name="interval_freeze_delay">冻结延迟</string>
-  <string name="wake_freeze_delay">唤醒冻结延迟</string>
+  <string name="push_wake_freeze_delay">推送唤醒冻结延迟</string>
+  <string name="push_wake_freeze_delay_app">应用推送唤醒冻结延迟</string>
+  <string name="push_wake_freeze_delay_follow_global">跟随全局</string>
+  <string name="push_wake_freeze_delay_update_failed">推送唤醒冻结延迟更新失败</string>
   <string name="log_level">日志级别</string>
   <string name="log_all">全部</string>
   <string name="log_close">关闭</string>

@@ -9,6 +9,7 @@ import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -143,6 +144,12 @@ class AppConfigStateHolder(
         private set
     var blockAutostart by mutableStateOf(AppConfigs.isAutostartBlocked(packageName, userId))
     var backgroundOomAdj by mutableStateOf(AppConfigs.getBackgroundOomAdj(packageName, userId))
+    // 0 = 跟随全局 pushWakeFreezeDelay；1-120 = 该应用单独的推送保护窗（秒）
+    var pushWakeFreezeDelay by mutableFloatStateOf(
+        (AppConfigs.getPushWakeFreezeDelayOverride(packageName, userId) ?: 0).toFloat()
+    )
+    val globalPushWakeFreezeDelay: Int
+        get() = GlobalVars.globalSettings?.pushWakeFreezeDelay ?: 30
     var showBackgroundOomAdjCustomDialog by mutableStateOf(false)
 
     val showExemptions: Boolean
@@ -440,6 +447,18 @@ class AppConfigStateHolder(
         saveApplicationSettingsAsync(errorText) { error ->
             backgroundOomAdj = previous
             AppConfigs.setBackgroundOomAdj(packageName, userId, previous)
+            showToast(error)
+        }
+    }
+
+    fun commitPushWakeFreezeDelay(errorText: String) {
+        val seconds = pushWakeFreezeDelay.toInt().coerceIn(0, AppConfigs.PUSH_WAKE_FREEZE_DELAY_MAX)
+        val previous = AppConfigs.getPushWakeFreezeDelayOverride(packageName, userId) ?: 0
+        if (seconds == previous) return
+        AppConfigs.setPushWakeFreezeDelay(packageName, userId, seconds)
+        saveApplicationSettingsAsync(errorText) { error ->
+            pushWakeFreezeDelay = previous.toFloat()
+            AppConfigs.setPushWakeFreezeDelay(packageName, userId, previous)
             showToast(error)
         }
     }

@@ -1,5 +1,7 @@
 package io.github.adkimsm.cirno.configs.settings;
 
+import com.google.gson.annotations.SerializedName;
+
 public class GlobalSettings {
     public static final String BATTERY_OPT_MODE_APP = "app";
     public static final String BATTERY_OPT_MODE_DISABLED = "disabled";
@@ -21,7 +23,9 @@ public class GlobalSettings {
     public String hookType = HOOK_TYPE_AUTO;
     public String freezerMode = FREEZER_MODE_UID;
     public int freezeDelay = 5;
-    public int wakeFreezeDelay = 30;
+    // 仅推送广播唤醒后的保护窗时长（秒），不含 binder/网络等临时解冻
+    @SerializedName(value = "pushWakeFreezeDelay", alternate = {"wakeFreezeDelay"})
+    public int pushWakeFreezeDelay = 30;
     public int networkSpeedThreshold = 102400;
     public String batteryOptimizationMode = BATTERY_OPT_MODE_DISABLED;
     public String logLevel = LOG_LEVEL_INFO;
@@ -47,8 +51,8 @@ public class GlobalSettings {
         if (settings.freezeDelay < 0) {
             settings.freezeDelay = 5;
         }
-        if (settings.wakeFreezeDelay < 1) {
-            settings.wakeFreezeDelay = 30;
+        if (settings.pushWakeFreezeDelay < 1) {
+            settings.pushWakeFreezeDelay = 30;
         }
         if (settings.networkSpeedThreshold < 1) {
             settings.networkSpeedThreshold = 102400;

@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Alarm
 import androidx.compose.material.icons.rounded.BatteryChargingFull
 import androidx.compose.material.icons.rounded.Block
 import androidx.compose.material.icons.rounded.DoNotDisturbOn
@@ -49,6 +50,7 @@ import io.github.adkimsm.cirno.ui.style.material.component.MaterialPageScaffold
 import io.github.adkimsm.cirno.ui.style.material.component.MaterialPillSearchBar
 import io.github.adkimsm.cirno.ui.style.material.component.MaterialSectionHeader
 import io.github.adkimsm.cirno.ui.style.material.component.MaterialSegmentedScope
+import io.github.adkimsm.cirno.ui.style.material.component.MaterialSliderItem
 import io.github.adkimsm.cirno.ui.style.material.component.MaterialSettingsSection
 import io.github.adkimsm.cirno.ui.style.material.component.MaterialSurfaceCard
 import io.github.adkimsm.cirno.ui.style.material.component.MaterialSwitchItem
@@ -81,6 +83,9 @@ fun MaterialApplicationHome(
     val ongoingNotificationError = stringResource(R.string.ongoing_notification_update_failed)
     val blockAutostartTitle = stringResource(R.string.block_autostart)
     val backgroundOomTitle = stringResource(R.string.background_oom_level)
+    val pushWakeFreezeDelayAppTitle = stringResource(R.string.push_wake_freeze_delay_app)
+    val pushWakeFreezeDelayFollowGlobal = stringResource(R.string.push_wake_freeze_delay_follow_global)
+    val pushWakeFreezeDelayUpdateFailed = stringResource(R.string.push_wake_freeze_delay_update_failed)
     val backgroundOomOptions = backgroundOomAdjItems(holder.backgroundOomAdj)
     val blackAppTitle = stringResource(R.string.black_app)
     val builtinWhitelistBlacklistSummary = stringResource(R.string.builtin_whitelist_blacklist_blocked)
@@ -196,6 +201,21 @@ fun MaterialApplicationHome(
                 ) { index ->
                     holder.onBackgroundOomAdjPresetSelected(index, backgroundOomAdjUpdateFailed)
                 }
+
+                MaterialSliderItem(
+                    icon = Icons.Rounded.Alarm,
+                    title = pushWakeFreezeDelayAppTitle,
+                    valueText = if (holder.pushWakeFreezeDelay.toInt() <= 0) {
+                        "$pushWakeFreezeDelayFollowGlobal (${holder.globalPushWakeFreezeDelay} s)"
+                    } else {
+                        "${holder.pushWakeFreezeDelay.toInt()} s"
+                    },
+                    value = holder.pushWakeFreezeDelay,
+                    valueRange = 0f..120f,
+                    steps = 119,
+                    onValueChange = { holder.pushWakeFreezeDelay = it },
+                    onValueFinished = { holder.commitPushWakeFreezeDelay(pushWakeFreezeDelayUpdateFailed) },
+                )
 
                 MaterialSwitchItem(
                     icon = Icons.Rounded.Block,

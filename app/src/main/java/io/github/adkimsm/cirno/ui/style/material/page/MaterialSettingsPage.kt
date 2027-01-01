@@ -83,7 +83,7 @@ fun MaterialSettingsPage(
     val freezerModeTitle = stringResource(R.string.freezer_mode)
     val batteryOptModeTitle = stringResource(R.string.battery_optimization_mode)
     val freezeDelayTitle = stringResource(R.string.interval_freeze_delay)
-    val wakeFreezeDelayTitle = stringResource(R.string.wake_freeze_delay)
+    val pushWakeFreezeDelayTitle = stringResource(R.string.push_wake_freeze_delay)
     val networkSpeedTitle = stringResource(R.string.network_speed_threshold)
     val hookTypeTitle = stringResource(R.string.hook_type)
 
@@ -151,13 +151,13 @@ fun MaterialSettingsPage(
                     )
                     MaterialSliderItem(
                         icon = Icons.Rounded.Alarm,
-                        title = wakeFreezeDelayTitle,
-                        valueText = "${holder.wakeFreezeDelay.toInt()} s",
-                        value = holder.wakeFreezeDelay,
+                        title = pushWakeFreezeDelayTitle,
+                        valueText = "${holder.pushWakeFreezeDelay.toInt()} s",
+                        value = holder.pushWakeFreezeDelay,
                         valueRange = 1f..120f,
                         steps = 118,
-                        onValueChange = { holder.wakeFreezeDelay = it },
-                        onValueFinished = { holder.commitWakeFreezeDelay() },
+                        onValueChange = { holder.pushWakeFreezeDelay = it },
+                        onValueFinished = { holder.commitPushWakeFreezeDelay() },
                     )
                     MaterialSliderItem(
                         icon = Icons.Rounded.Speed,

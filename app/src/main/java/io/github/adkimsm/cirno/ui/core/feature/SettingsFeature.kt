@@ -117,7 +117,7 @@ class SettingsStateHolder(
     var hookStatus by mutableStateOf<HookStatusRepository.HookStatusSnapshot?>(null)
 
     var freezeDelay by mutableFloatStateOf(globalSettings.freezeDelay.toFloat())
-    var wakeFreezeDelay by mutableFloatStateOf(globalSettings.wakeFreezeDelay.toFloat())
+    var pushWakeFreezeDelay by mutableFloatStateOf(globalSettings.pushWakeFreezeDelay.toFloat())
     var networkSpeedThreshold by mutableFloatStateOf(globalSettings.networkSpeedThreshold.toFloat())
     var freezerModeIndex by mutableIntStateOf(if (globalSettings.freezerMode == GlobalSettings.FREEZER_MODE_FROZEN) 1 else 0)
     var batteryOptimizationModeIndex by mutableIntStateOf(batteryOptModeToIndex(globalSettings.batteryOptimizationMode))
@@ -173,7 +173,7 @@ class SettingsStateHolder(
 
     fun syncLocalStateFromSettings(context: Context) {
         freezeDelay = globalSettings.freezeDelay.toFloat()
-        wakeFreezeDelay = globalSettings.wakeFreezeDelay.toFloat()
+        pushWakeFreezeDelay = globalSettings.pushWakeFreezeDelay.toFloat()
         networkSpeedThreshold = globalSettings.networkSpeedThreshold.toFloat()
         freezerModeIndex = if (globalSettings.freezerMode == GlobalSettings.FREEZER_MODE_FROZEN) 1 else 0
         batteryOptimizationModeIndex = batteryOptModeToIndex(globalSettings.batteryOptimizationMode)
@@ -285,12 +285,12 @@ class SettingsStateHolder(
         }
     }
 
-    fun commitWakeFreezeDelay() {
-        val previous = globalSettings.wakeFreezeDelay
-        globalSettings.wakeFreezeDelay = wakeFreezeDelay.toInt().coerceIn(1, 120)
-        saveGlobalSettingsAsync("唤醒冻结延迟更新失败") {
-            globalSettings.wakeFreezeDelay = previous
-            wakeFreezeDelay = previous.toFloat()
+    fun commitPushWakeFreezeDelay() {
+        val previous = globalSettings.pushWakeFreezeDelay
+        globalSettings.pushWakeFreezeDelay = pushWakeFreezeDelay.toInt().coerceIn(1, 120)
+        saveGlobalSettingsAsync("推送唤醒冻结延迟更新失败") {
+            globalSettings.pushWakeFreezeDelay = previous
+            pushWakeFreezeDelay = previous.toFloat()
         }
     }
 

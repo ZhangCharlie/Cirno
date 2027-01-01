@@ -18,6 +18,8 @@ public class ApplicationSettings {
     public Set<String> killedProcesses = new HashSet<>();
     public Map<String, Integer> backgroundOomAdjApps = new HashMap<>();
     public Map<String, Boolean> batteryOptimizationApps = new HashMap<>();
+    // 按应用覆盖推送唤醒冻结延迟（秒，1-120）；无条目 = 跟随全局 pushWakeFreezeDelay
+    public Map<String, Integer> pushWakeFreezeDelayApps = new HashMap<>();
 
     public static ApplicationSettings ensureInitialized(ApplicationSettings settings) {
         ApplicationSettings target = settings == null ? new ApplicationSettings() : settings;
@@ -34,6 +36,7 @@ public class ApplicationSettings {
         if (target.killedProcesses == null) target.killedProcesses = new HashSet<>();
         if (target.backgroundOomAdjApps == null) target.backgroundOomAdjApps = new HashMap<>();
         if (target.batteryOptimizationApps == null) target.batteryOptimizationApps = new HashMap<>();
+        if (target.pushWakeFreezeDelayApps == null) target.pushWakeFreezeDelayApps = new HashMap<>();
 
         return target;
     }

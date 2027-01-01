@@ -36,7 +36,10 @@
   <string name="freezer_v2_unavailable">Cgroup v2 freezer is unavailable: neither UID mode nor Frozen mode is supported on this device.</string>
   <string name="frozen_cgroup_init_failed">Failed to initialize Frozen cgroups; Frozen mode may not work correctly.</string>
   <string name="interval_freeze_delay">Interval freeze delay</string>
-  <string name="wake_freeze_delay">Wake freeze delay</string>
+  <string name="push_wake_freeze_delay">Push wake freeze delay</string>
+  <string name="push_wake_freeze_delay_app">App push wake freeze delay</string>
+  <string name="push_wake_freeze_delay_follow_global">Follow global</string>
+  <string name="push_wake_freeze_delay_update_failed">Failed to update push wake freeze delay</string>
   <string name="log_level">Log Level</string>
   <string name="log_all">All</string>
   <string name="log_close">Close</string>
