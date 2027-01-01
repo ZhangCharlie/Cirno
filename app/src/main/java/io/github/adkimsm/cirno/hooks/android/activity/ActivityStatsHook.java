@@ -5,14 +5,17 @@ import android.os.Build;
 import android.os.IBinder;
 
 import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 import io.github.adkimsm.cirno.reflect.CakeHooker;
 import io.github.adkimsm.cirno.reflect.CakeReflection;
 import io.github.adkimsm.cirno.entity.AppRecord;
+import io.github.adkimsm.cirno.entity.AppState;
 import io.github.adkimsm.cirno.framework.HookTarget;
 import io.github.adkimsm.cirno.framework.MethodHook;
+import io.github.adkimsm.cirno.log.Log;
 import io.github.adkimsm.cirno.services.FreezerService;
 import io.github.adkimsm.cirno.services.BackgroundStartProtection;
 import io.github.adkimsm.cirno.services.OomAdjService;
@@ -22,7 +25,12 @@ import io.github.adkimsm.cirno.virtuals.ActivityRecord;
 
 public class ActivityStatsHook extends MethodHook {
     private static final int EVENT_ACTIVITY_DESTROYED = UsageEvents.Event.ACTIVITY_STOPPED + 1;
+    // PAUSED 时窗口可见性可能还在过渡（切后台动画/半透明覆盖），延迟对账兜底：
+    // 栈内非顶层 Activity 可能长期 PAUSED 不发 STOPPED，只靠 STOPPED 清前台会卡死。
+    private static final long PAUSED_RECONCILE_DELAY_MS = 2000;
     private final Map<IBinder, ActivityRecord> activityRecords = new ConcurrentHashMap<>();
+    private volatile Method isVisibleMethod;
+    private volatile boolean isVisibleMethodResolved;
 
     public ActivityStatsHook(ClassLoader classLoader) {
         super(classLoader);
@@ -33,6 +41,67 @@ public class ActivityStatsHook extends MethodHook {
                 || event == UsageEvents.Event.ACTIVITY_PAUSED
                 || event == UsageEvents.Event.ACTIVITY_STOPPED
                 || event == EVENT_ACTIVITY_DESTROYED;
+    }
+
+    /** ActivityRecord.isVisible()/mVisible：系统侧窗口实际可见性（签名经三星 services.jar 核对）。 */
+    private boolean isWindowVisible(Object activityObject) {
+        try {
+            if (!isVisibleMethodResolved) {
+                isVisibleMethod = CakeReflection.findMethodExactIfExists(
+                        activityObject.getClass(), "isVisible");
+                isVisibleMethodResolved = true;
+            }
+            if (isVisibleMethod != null) {
+                Object result = isVisibleMethod.invoke(activityObject);
+                if (result instanceof Boolean visible)
+                    return visible;
+            }
+        } catch (Throwable ignored) {
+        }
+        try {
+            return CakeReflection.getBooleanField(activityObject, "mVisible");
+        } catch (Throwable ignored) {
+            // 读不到可见性时保守按可见处理，避免误冻画中画/分屏；
+            // STOPPED/DESTROYED 仍会清，延迟对账也会再读一次。
+            return true;
+        }
+    }
+
+    private void onVisibilityTransition(AppRecord appRecord) {
+        if (appRecord.getAppState().isVisible()) {
+            FreezerHandler.cancelNotificationWait(appRecord.getAppState());
+            FreezerService.thaw(appRecord, "进入前台");
+        } else {
+            OomAdjService.applyForAppAsync(appRecord);
+            FreezerHandler.sendFreezeMessage(appRecord, "进入后台");
+        }
+    }
+
+    /**
+     * 应用级延迟对账：任务切后台时栈内下层 Activity 可能不再发 PAUSED/STOPPED，
+     * 其 token 会残留在 paused 集合。任一 Activity PAUSED/STOPPED 后延迟复核
+     * 该应用全部 paused token 的系统实际窗口可见性，不可见的清掉。
+     */
+    private void schedulePausedReconcile(AppRecord appRecord) {
+        AppState state = appRecord.getAppState();
+        if (state.pausedActivityTokens().isEmpty())
+            return;
+        FreezerHandler.handler.postDelayed(() -> {
+            if (appRecord.getAppState() != state)
+                return;
+            boolean changed = false;
+            for (IBinder pausedToken : state.pausedActivityTokens()) {
+                ActivityRecord pausedRecord = activityRecords.get(pausedToken);
+                boolean windowVisible = pausedRecord != null
+                        && isWindowVisible(pausedRecord.getInstance());
+                changed |= state.reconcilePausedActivity(pausedToken, windowVisible);
+            }
+            if (changed && !state.isVisible()) {
+                Log.i("前台对账: " + appRecord.getPackageName()
+                        + " PAUSED 后窗口不可见，清前台排冻结");
+                onVisibilityTransition(appRecord);
+            }
+        }, PAUSED_RECONCILE_DELAY_MS);
     }
 
     @Override
@@ -61,42 +130,49 @@ public class ActivityStatsHook extends MethodHook {
                                 ? tokenField.get(activityObject)
                                 : CakeReflection.getObjectField(activityObject, "token"));
                     } catch (IllegalAccessException e) {
-                        token = (IBinder) CakeReflection.getObjectField(activityObject, "token");
+                        token = null;
                     }
                     if (token == null)
                         return;
 
-                    boolean visibleEvent = event == UsageEvents.Event.ACTIVITY_RESUMED
-                            || event == UsageEvents.Event.ACTIVITY_PAUSED;
-                    ActivityRecord activityRecord = visibleEvent
-                            ? activityRecords.computeIfAbsent(token, k -> new ActivityRecord(activityObject))
-                            : activityRecords.remove(token);
-
-                    if (activityRecord == null)
-                        return;
+                    boolean resumed = event == UsageEvents.Event.ACTIVITY_RESUMED;
+                    boolean paused = event == UsageEvents.Event.ACTIVITY_PAUSED;
+                    ActivityRecord activityRecord;
+                    if (resumed || paused) {
+                        activityRecord = activityRecords.computeIfAbsent(token,
+                                k -> new ActivityRecord(activityObject));
+                    } else {
+                        activityRecord = activityRecords.remove(token);
+                        if (activityRecord == null) {
+                            // RESUMED 可能在 hook 就绪前发生、map 里没记录：
+                            // 不能直接 return，否则 token 残留在 visible 集合里卡死前台。
+                            activityRecord = new ActivityRecord(activityObject);
+                        }
+                    }
 
                     AppRecord appRecord = activityRecord.toAppRecord();
-
                     if (appRecord == null)
                         return;
 
-                    boolean changed = visibleEvent
-                            ? appRecord.getAppState().addActivity(activityRecord.getToken())
-                            : appRecord.getAppState().removeActivity(activityRecord.getToken());
+                    AppState state = appRecord.getAppState();
+                    boolean changed;
+                    if (resumed) {
+                        changed = state.addActivity(token);
+                    } else if (paused) {
+                        changed = state.pauseActivity(token, isWindowVisible(activityObject));
+                        schedulePausedReconcile(appRecord);
+                    } else {
+                        changed = state.removeActivity(token);
+                        schedulePausedReconcile(appRecord);
+                    }
 
-                    if (appRecord.getAppState().isVisible())
-                        BackgroundStartProtection.onActivityVisible(appRecord, appRecord.getAppState());
+                    if (state.isVisible())
+                        BackgroundStartProtection.onActivityVisible(appRecord, state);
 
                     if (!changed)
                         return;
 
-                    if (appRecord.getAppState().isVisible()) {
-                        FreezerHandler.cancelNotificationWait(appRecord.getAppState());
-                        FreezerService.thaw(appRecord, "进入前台");
-                    } else {
-                        OomAdjService.applyForAppAsync(appRecord);
-                        FreezerHandler.sendFreezeMessage(appRecord, "进入后台");
-                    }
+                    onVisibilityTransition(appRecord);
                 }))
         };
     }

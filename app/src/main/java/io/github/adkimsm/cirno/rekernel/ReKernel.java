@@ -5,6 +5,8 @@ import static org.sakion.rekernel.ReKernel.Callback.BINDER_ONEWAY_SPAM_SUSPECT;
 import static org.sakion.rekernel.ReKernel.Callback.BINDER_REPLY;
 import static org.sakion.rekernel.ReKernel.Callback.BINDER_TRANSACTION;
 
+import android.os.SystemClock;
+
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -28,6 +30,15 @@ import io.github.adkimsm.cirno.virtuals.ProcessRecord;
 
 public class ReKernel {
     private static final long TEMP_UNFREEZE_INTERVAL_MS = 3000L;
+    // 异步 binder 缓冲区满/疑似 oneway 刷屏：同一应用冷却 30 分钟只解冻一次，
+    // 单次延长到 10 秒排空队列；冷却期内累计再报 10 次也排空一次
+    // （计数清零、冷却重新计），避免反复解冻费电又不让队列长期堵死。
+    private static final long ASYNC_BUFFER_THAW_INTERVAL_MS = 10_000L;
+    private static final long ASYNC_BUFFER_COOLDOWN_MS = 30 * 60_000L;
+    private static final int ASYNC_BUFFER_COUNT_TRIGGER = 10;
+    // key -> [上次排空时刻 uptime, 冷却期内累计次数]
+    private static final ConcurrentHashMap<String, long[]> asyncBufferCooldown =
+            new ConcurrentHashMap<>();
     private static final String AVAILABLE_REKERNEL = "available_rekernel";
     private static final String REKERNEL_KERNEL = "kernel";
     private static final String REKERNEL_X = "x";
@@ -407,12 +418,52 @@ public class ReKernel {
                 if (appRecords.isEmpty())
                     return;
                 String tag = backendTag();
+                boolean asyncBuffer = type == BINDER_FREE_BUFFER_FULL
+                        || type == BINDER_ONEWAY_SPAM_SUSPECT;
                 for (AppRecord appRecord : appRecords) {
                     if (appRecord == null)
                         continue;
+                    if (!asyncBuffer) {
+                        FreezerService.temporaryUnfreezeForBinder(appRecord,
+                                tag + " Binder/" + reason,
+                                TEMP_UNFREEZE_INTERVAL_MS);
+                        continue;
+                    }
+                    // 无视 Binder 优先：开了本就不解，也不占用冷却名额
+                    if (AppConfigs.isIgnoreBinder(appRecord.getPackageName(),
+                            appRecord.getUserId())) {
+                        FreezerService.temporaryUnfreezeForBinder(appRecord,
+                                tag + " Binder/" + reason,
+                                ASYNC_BUFFER_THAW_INTERVAL_MS);
+                        continue;
+                    }
+                    String key = appRecord.getPackageName() + "#" + appRecord.getUserId();
+                    long now = SystemClock.elapsedRealtime();
+                    long[] cooldown = asyncBufferCooldown.computeIfAbsent(
+                            key, k -> new long[]{0L, 0L});
+                    boolean drain;
+                    synchronized (cooldown) {
+                        if (cooldown[0] == 0
+                                || now - cooldown[0] >= ASYNC_BUFFER_COOLDOWN_MS) {
+                            drain = true;
+                        } else if (++cooldown[1] >= ASYNC_BUFFER_COUNT_TRIGGER) {
+                            drain = true;
+                        } else {
+                            drain = false;
+                        }
+                        if (drain) {
+                            cooldown[0] = now;
+                            cooldown[1] = 0;
+                        }
+                    }
+                    if (!drain) {
+                        Log.d(tag + " Binder/" + reason + " 冷却中不解冻 "
+                                + appRecord.getPackageNameWithUser());
+                        continue;
+                    }
                     FreezerService.temporaryUnfreezeForBinder(appRecord,
                             tag + " Binder/" + reason,
-                            TEMP_UNFREEZE_INTERVAL_MS);
+                            ASYNC_BUFFER_THAW_INTERVAL_MS);
                 }
             } catch (Exception e) {
                 Log.e(backendTag() + " Binder事件处理失败", e);

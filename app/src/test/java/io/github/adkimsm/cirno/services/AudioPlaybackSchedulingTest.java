@@ -361,10 +361,16 @@ public class AudioPlaybackSchedulingTest {
         assertTrue(evidence.applyTrustedSnapshot(Set.of(), false, 1_050));
         evidence.scheduleStop(this::post, evidence.playbackGeneration(), 250, () -> true,
                 () -> allowed, () -> queries.add(evidence));
-        state.addActivity(null);
+        android.os.IBinder activityToken = (android.os.IBinder) java.lang.reflect.Proxy
+                .newProxyInstance(getClass().getClassLoader(),
+                        new Class<?>[]{android.os.IBinder.class},
+                        (proxy, method, args) -> method.getName().equals("hashCode")
+                                ? System.identityHashCode(proxy)
+                                : method.getName().equals("equals") ? proxy == args[0] : null);
+        state.addActivity(activityToken);
         timers.remove().run();
         assertTrue(queries.isEmpty());
-        state.removeActivity(null);
+        state.removeActivity(activityToken);
         evidence.applyTrustedSnapshot(Set.of(), true, 1_400);
         assertTrue(evidence.applyTrustedSnapshot(Set.of(), false, 1_500));
         evidence.scheduleStop(this::post, evidence.playbackGeneration(), 250, () -> true,

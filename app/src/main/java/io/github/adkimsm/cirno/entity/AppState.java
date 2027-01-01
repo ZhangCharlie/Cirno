@@ -10,7 +10,12 @@ import java.util.Map;
 import java.util.Set;
 
 public class AppState {
+    // activities = RESUMED 的 Activity token；pausedActivities = PAUSED 但窗口仍可见
+    // （画中画/分屏/半透明覆盖）的 token。PAUSED 且窗口不可见不算前台：
+    // 栈内非顶层 Activity 可能长期停在 PAUSED 不发 STOPPED（今日头条 MainActivity
+    // 被 TikTokActivity 覆盖后切后台即如此），旧逻辑把 PAUSED 一律算可见会卡死前台。
     private final Set<IBinder> activities = new HashSet<>();
+    private final Set<IBinder> pausedActivities = new HashSet<>();
     private final Set<IBinder> locationListeners = new HashSet<>();
     private final Set<Integer> interfaceIds = new HashSet<>();
     private final Set<Integer> recordingIds = new HashSet<>();
@@ -58,18 +63,65 @@ public class AppState {
         return notificationTimeout;
     }
 
-    public synchronized boolean addActivity(IBinder activity) {
-        if (!activities.add(activity) || visible)
-            return false;
-        visible = true;
-        return true;
+    private boolean updateVisibleLocked() {
+        boolean now = !activities.isEmpty() || !pausedActivities.isEmpty();
+        boolean changed = now != visible;
+        visible = now;
+        return changed;
     }
 
-    public synchronized boolean removeActivity(IBinder activity) {
-        if (!activities.remove(activity) || !activities.isEmpty() || !visible)
+    /** ACTIVITY_RESUMED：进入前台。返回 visible 是否发生跃迁。 */
+    public synchronized boolean addActivity(IBinder activity) {
+        if (activity == null)
             return false;
-        visible = false;
-        return true;
+        pausedActivities.remove(activity);
+        activities.add(activity);
+        return updateVisibleLocked();
+    }
+
+    /**
+     * ACTIVITY_PAUSED：只有窗口仍可见（画中画/分屏/半透明覆盖）才保留前台；
+     * 窗口不可见即退出前台集合。返回 visible 是否发生跃迁。
+     */
+    public synchronized boolean pauseActivity(IBinder activity, boolean windowVisible) {
+        if (activity == null)
+            return false;
+        activities.remove(activity);
+        if (windowVisible)
+            pausedActivities.add(activity);
+        else
+            pausedActivities.remove(activity);
+        return updateVisibleLocked();
+    }
+
+    /**
+     * PAUSED 延迟对账：过渡期窗口可见性可能尚未落定，延迟后按系统实际
+     * 可见性复核。只处理仍在 paused 集合的 token（已 RESUMED 的不受影响）。
+     * 返回 visible 是否发生跃迁。
+     */
+    public synchronized boolean reconcilePausedActivity(IBinder activity, boolean windowVisible) {
+        if (activity == null || !pausedActivities.contains(activity))
+            return false;
+        if (!windowVisible)
+            pausedActivities.remove(activity);
+        return updateVisibleLocked();
+    }
+
+    public synchronized boolean hasPausedActivity(IBinder activity) {
+        return activity != null && pausedActivities.contains(activity);
+    }
+
+    public synchronized java.util.List<IBinder> pausedActivityTokens() {
+        return new ArrayList<>(pausedActivities);
+    }
+
+    /** ACTIVITY_STOPPED/DESTROYED：从两个集合都移除。返回 visible 是否跃迁。 */
+    public synchronized boolean removeActivity(IBinder activity) {
+        if (activity == null)
+            return false;
+        activities.remove(activity);
+        pausedActivities.remove(activity);
+        return updateVisibleLocked();
     }
 
     public synchronized void replaceLocationSnapshot(Set<IBinder> listeners, boolean active) {
@@ -273,6 +325,7 @@ public class AppState {
     public synchronized Map<String, Object> saveState() {
         HashMap<String, Object> state = new HashMap<>();
         state.put("activities", new ArrayList<>(activities));
+        state.put("pausedActivities", new ArrayList<>(pausedActivities));
         state.put("cameraIds", new ArrayList<>(cameraIds));
         state.put("windowTokens", new ArrayList<>(windowTokens));
         state.put("appVisibleWindowTokens", new ArrayList<>(appVisibleWindowTokens));
@@ -294,6 +347,7 @@ public class AppState {
             return;
 
         activities.clear();
+        pausedActivities.clear();
         locationListeners.clear();
         interfaceIds.clear();
         recordingIds.clear();
@@ -306,6 +360,10 @@ public class AppState {
             if (value instanceof IBinder)
                 activities.add((IBinder) value);
         }
+        for (Object value : getList(state, "pausedActivities")) {
+            if (value instanceof IBinder)
+                pausedActivities.add((IBinder) value);
+        }
         for (Object value : getList(state, "cameraIds")) {
             if (value instanceof String)
                 cameraIds.add((String) value);
@@ -313,7 +371,9 @@ public class AppState {
         // Window visibility is owned by WindowManagerService and must be re-established by fresh
         // addWindow()/setViewVisibility()/AppOps callbacks after a hot reload. Restoring old
         // tokens or visibility flags could grant an exemption before a window is visible.
-        visible = getBoolean(state, "visible") || !activities.isEmpty();
+        // visible 只由 token 集合派生，不信任旧布尔值：集合为空却 visible=true
+        // 会让应用永久卡在「应用前台」不冻结。
+        visible = !activities.isEmpty() || !pausedActivities.isEmpty();
         // Rebuild from live provider registrations, including death recipients, after reload.
         location = false;
         // Audio exemptions are rebuilt from live platform snapshots after reload.
