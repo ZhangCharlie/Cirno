@@ -321,11 +321,10 @@ public class FreezerService {
         AudioPlaybackDiagnostics.count(AudioPlaybackDiagnostics.Counter.ACTUAL_FREEZE);
         NetworkSpeedMonitor.onProcessesChanged(appRecord);
 
-        Handlers.network.post(() -> {
-            // 冻结后毫秒级被解冻的场景下，不再销毁已恢复运行应用的 TCP 连接
-            if (appRecord.isFrozen())
-                NetworkManagementService.socketDestroy(appRecord);
-        });
+        // 冻结断网：进程已停住，同步销毁全部 socket（TCP 发 RST），
+        // 服务器立即感知断开转走 FCM。同步执行不排队，避免解冻抢先
+        // 后误杀已恢复应用的连接；解冻路径在进程解冻前同步恢复状态。
+        NetworkManagementService.cutNetwork(appRecord);
 
         if (networkMessageAllowed) {
             startVendorNetworkMonitor(appRecord);
@@ -449,6 +448,9 @@ public class FreezerService {
         synchronized (appRecord) {
             appRecord.setServiceFreezeDeferred(false);
             boolean hadFrozenProcess = hasFrozenProcess(appRecord);
+            // 解冻前同步恢复网络状态（无持久规则，零等待），
+            // 保证进程醒来第一时间能联网拉消息；未冻残留状态一并清掉。
+            NetworkManagementService.restoreNetwork(appRecord);
             if (!appRecord.isFrozen() && !hadFrozenProcess)
                 return 0;
 
@@ -653,6 +655,7 @@ public class FreezerService {
             if (thawedCount > 0) {
                 appRecord.setFrozen(hasFrozenProcess(appRecord));
                 if (hadFrozenProcess && !appRecord.isFrozen()) {
+                    NetworkManagementService.restoreNetwork(appRecord);
                     stopVendorNetworkMonitor(appRecord);
                     AudioPlaybackDiagnostics.count(AudioPlaybackDiagnostics.Counter.THAW_ACTUAL);
                 }
@@ -822,7 +825,7 @@ public class FreezerService {
         return false;
     }
 
-    private static boolean hasFrozenProcess(AppRecord appRecord) {
+    static boolean hasFrozenProcess(AppRecord appRecord) {
         for (ProcessRecord processRecord : appRecord.getProcessRecords()) {
             if (processRecord != null && !processRecord.isDeathProcess() && processRecord.isFrozen()) {
                 return true;

@@ -28,6 +28,10 @@ public class GlobalSettings {
     // 忽略 AMS Binder：AMS 派发 Service 执行（服务执行保护）时不解冻、不延后冻结。
     // 这是全局默认行为，分应用 amsBinderOverrideApps 为反向例外。
     public boolean ignoreAmsBinder = false;
+    // 冻结断网：冻结成功后同步销毁该 uid 的全部 socket（TCP 发 RST），
+    // 服务器立即感知断开转走 FCM；无持久防火墙状态，解冻无需恢复等待，
+    // 应用醒来直接重连。默认开，networkMessageApps 分应用例外不切。
+    public boolean freezeNetworkCut = true;
     // 仅推送广播唤醒后的保护窗时长（秒），不含 binder/网络等临时解冻
     @SerializedName(value = "pushWakeFreezeDelay", alternate = {"wakeFreezeDelay"})
     public int pushWakeFreezeDelay = 30;

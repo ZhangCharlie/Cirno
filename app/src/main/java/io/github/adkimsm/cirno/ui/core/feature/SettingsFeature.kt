@@ -119,6 +119,7 @@ class SettingsStateHolder(
     var freezeDelay by mutableFloatStateOf(globalSettings.freezeDelay.toFloat())
     var bootFreeze by mutableStateOf(globalSettings.bootFreeze)
     var ignoreAmsBinder by mutableStateOf(globalSettings.ignoreAmsBinder)
+    var freezeNetworkCut by mutableStateOf(globalSettings.freezeNetworkCut)
     var pushWakeFreezeDelay by mutableFloatStateOf(globalSettings.pushWakeFreezeDelay.toFloat())
     var networkSpeedThreshold by mutableFloatStateOf(globalSettings.networkSpeedThreshold.toFloat())
     var freezerModeIndex by mutableIntStateOf(if (globalSettings.freezerMode == GlobalSettings.FREEZER_MODE_FROZEN) 1 else 0)
@@ -177,6 +178,7 @@ class SettingsStateHolder(
         freezeDelay = globalSettings.freezeDelay.toFloat()
         bootFreeze = globalSettings.bootFreeze
         ignoreAmsBinder = globalSettings.ignoreAmsBinder
+        freezeNetworkCut = globalSettings.freezeNetworkCut
         pushWakeFreezeDelay = globalSettings.pushWakeFreezeDelay.toFloat()
         networkSpeedThreshold = globalSettings.networkSpeedThreshold.toFloat()
         freezerModeIndex = if (globalSettings.freezerMode == GlobalSettings.FREEZER_MODE_FROZEN) 1 else 0
@@ -306,6 +308,16 @@ class SettingsStateHolder(
         saveGlobalSettingsAsync("忽略 AMS Binder 更新失败") {
             globalSettings.ignoreAmsBinder = previous
             ignoreAmsBinder = previous
+        }
+    }
+
+    fun onFreezeNetworkCutChanged(enabled: Boolean) {
+        val previous = globalSettings.freezeNetworkCut
+        freezeNetworkCut = enabled
+        globalSettings.freezeNetworkCut = enabled
+        saveGlobalSettingsAsync("冻结断网更新失败") {
+            globalSettings.freezeNetworkCut = previous
+            freezeNetworkCut = previous
         }
     }
 

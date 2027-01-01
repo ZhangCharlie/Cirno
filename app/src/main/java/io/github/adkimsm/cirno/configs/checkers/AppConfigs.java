@@ -228,6 +228,11 @@ public class AppConfigs {
         return GlobalVars.globalSettings != null && GlobalVars.globalSettings.ignoreAmsBinder;
     }
 
+    // 冻结断网全局开关，默认开；配置未加载时按默认开处理。
+    public static boolean isFreezeNetworkCutEnabled() {
+        return GlobalVars.globalSettings == null || GlobalVars.globalSettings.freezeNetworkCut;
+    }
+
     public static boolean isAmsBinderOverride(String pkg, int userId) {
         return hasCapability(pkg, userId, Capability.AMS_BINDER_OVERRIDE);
     }

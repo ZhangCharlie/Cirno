@@ -20,6 +20,8 @@
   <string name="ignore_binder">Ignore Binder</string>
   <string name="ignore_ams_binder">Ignore AMS Binder</string>
   <string name="ignore_ams_binder_summary">Do not thaw apps when AMS dispatches service execution (per-app reverse exception available)</string>
+  <string name="freeze_network_cut">Cut network on freeze</string>
+  <string name="freeze_network_cut_summary">Destroy the app sockets when frozen so servers notice the disconnect and fall back to FCM; no restore wait on thaw</string>
   <string name="respond_ams_binder">Respond to AMS Binder</string>
   <string name="ams_binder_app_respond_summary">Globally ignored; turn on to make this app respond (thaw on service execution)</string>
   <string name="ams_binder_app_ignore_summary">Globally responding; turn on to make this app ignore (no thaw on service execution)</string>

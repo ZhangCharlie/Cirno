@@ -89,6 +89,8 @@ fun MaterialSettingsPage(
     val bootFreezeSummary = stringResource(R.string.boot_freeze_summary)
     val ignoreAmsBinderTitle = stringResource(R.string.ignore_ams_binder)
     val ignoreAmsBinderSummary = stringResource(R.string.ignore_ams_binder_summary)
+    val freezeNetworkCutTitle = stringResource(R.string.freeze_network_cut)
+    val freezeNetworkCutSummary = stringResource(R.string.freeze_network_cut_summary)
     val pushWakeFreezeDelayTitle = stringResource(R.string.push_wake_freeze_delay)
     val networkSpeedTitle = stringResource(R.string.network_speed_threshold)
     val hookTypeTitle = stringResource(R.string.hook_type)
@@ -174,6 +176,14 @@ fun MaterialSettingsPage(
                         checked = holder.ignoreAmsBinder,
                     ) {
                         holder.onIgnoreAmsBinderChanged(it)
+                    }
+                    MaterialSwitchItem(
+                        icon = Icons.Rounded.Block,
+                        title = freezeNetworkCutTitle,
+                        summary = freezeNetworkCutSummary,
+                        checked = holder.freezeNetworkCut,
+                    ) {
+                        holder.onFreezeNetworkCutChanged(it)
                     }
                     MaterialSliderItem(
                         icon = Icons.Rounded.Timer,

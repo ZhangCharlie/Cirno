@@ -201,6 +201,12 @@ private fun MiuixSettingsContent(
                             checked = holder.ignoreAmsBinder,
                             onCheckedChange = { holder.onIgnoreAmsBinderChanged(it) },
                         )
+                        SwitchPreference(
+                            title = stringResource(R.string.freeze_network_cut),
+                            summary = stringResource(R.string.freeze_network_cut_summary),
+                            checked = holder.freezeNetworkCut,
+                            onCheckedChange = { holder.onFreezeNetworkCutChanged(it) },
+                        )
                         Text(
                             text = stringResource(R.string.interval_freeze_delay) + " | " + holder.freezeDelay.toInt() + " s",
                             modifier = Modifier.padding(17.dp),

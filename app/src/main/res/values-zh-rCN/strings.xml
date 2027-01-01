@@ -20,6 +20,8 @@
   <string name="ignore_binder">无视 Binder</string>
   <string name="ignore_ams_binder">忽略 AMS Binder</string>
   <string name="ignore_ams_binder_summary">AMS 派发 Service 执行时不解冻应用（分应用可反向例外）</string>
+  <string name="freeze_network_cut">冻结断网</string>
+  <string name="freeze_network_cut_summary">冻结时销毁应用全部连接，服务器立即感知断开并转走 FCM；解冻无需等待恢复</string>
   <string name="respond_ams_binder">响应 AMS Binder</string>
   <string name="ams_binder_app_respond_summary">全局已忽略，打开后该应用例外响应（服务执行时解冻）</string>
   <string name="ams_binder_app_ignore_summary">全局响应中，打开后该应用例外忽略（服务执行时不解冻）</string>

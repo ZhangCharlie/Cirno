@@ -169,6 +169,8 @@ public class ConfigFileObserver extends FileObserver {
             FreezerHandler.postThawTask("config-exempt", () -> {
                 FreezerService.recheckUnfrozenAfterConfigChange("配置变更复检");
                 io.github.adkimsm.cirno.services.ScheduledThawService.reconcile();
+                // 冻结断网对账：开关切换/热重载后已冻补断、未冻残留清除
+                io.github.adkimsm.cirno.services.NetworkManagementService.reconcileNetworkCut();
             }, false);
 
             if (!changeSet.hasAnySubsystemChange()) {
