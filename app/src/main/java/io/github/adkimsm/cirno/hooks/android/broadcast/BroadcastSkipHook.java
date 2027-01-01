@@ -153,6 +153,18 @@ public class BroadcastSkipHook extends MethodHook {
                                 FAIR_MEMORY_UNFREEZE_INTERVAL_MS);
                         return;
                     }
+                    // 显式组件广播 / SystemUI 定向广播是明确唤醒意图（通知点击
+                    // PendingIntent 多为此类），跳过会让点通知唤醒不了应用。
+                    // 先临时解冻再放行，投递到已解冻进程不会堆积被杀；
+                    // 隐式系统广播（小部件更新等）继续跳过防 UNDELIVERED_BROADCAST。
+                    String caller = null;
+                    try { caller = (String) CakeReflection.getObjectField(record, "callerPackage"); }
+                    catch (Throwable ignored) {}
+                    if (isExplicitWake(intent0 == null || intent0.getComponent() == null ? null : intent0.getComponent().getPackageName(), intent0 == null ? null : intent0.getPackage(), pkg, caller)) {
+                        FreezerService.temporaryUnfreezeIfNeed(appRecord,
+                                "显式广播唤醒(" + action0 + ")", 30_000L);
+                        return;
+                    }
                     callback.result = "Skipping deliver [Cirno]: frozen process (manifest)";
                     return;
                 }
@@ -213,6 +225,15 @@ public class BroadcastSkipHook extends MethodHook {
     @Override
     public int getMinVersion() {
         return Build.VERSION_CODES.UPSIDE_DOWN_CAKE;
+    }
+
+
+    public static boolean isExplicitWake(String componentPackage, String intentPackage,
+                                         String pkg, String callerPackage) {
+        if (pkg == null) return false;
+        if (componentPackage != null) return pkg.equals(componentPackage);
+        return pkg.equals(intentPackage)
+                && ("com.android.systemui".equals(callerPackage) || "android".equals(callerPackage));
     }
 
     private static boolean isPushBroadcast(String action) {
