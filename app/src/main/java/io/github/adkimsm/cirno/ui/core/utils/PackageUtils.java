@@ -352,6 +352,11 @@ public class PackageUtils {
                 item.applicationInfo = metadata.info();
                 item.systemApp = PKGUtils.isSystemApp(metadata.info());
             }
+            item.black = AppConfigs.isBlackApp(runningApp.packageName, runningApp.userId);
+            if (!MonitorAppFilter.shouldShow(item.systemApp, item.black)) {
+                index++;
+                continue;
+            }
             item.applicationProcessCount = snapshot.processCount;
             item.frozenProcessCount = snapshot.frozenCount;
             item.isFrozen = snapshot.isFrozen;
