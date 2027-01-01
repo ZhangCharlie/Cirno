@@ -85,6 +85,7 @@ public class ConfigFileObserver extends FileObserver {
             }
             FreezerHandler.postThawTask("config-exempt", () -> {
                 FreezerService.thawExemptFrozenRecords("配置变更豁免解冻");
+                FreezerService.recheckUnfrozenAfterConfigChange("配置变更复检");
                 io.github.adkimsm.cirno.services.ScheduledThawService.reconcile();
             }, false);
             BatteryOptimizationService.requestSync(0);

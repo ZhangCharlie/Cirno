@@ -418,6 +418,25 @@ public class FreezerService {
         }
     }
 
+    /**
+     * 配置变更复检：取消豁免（如关蓝牙开关）后，未冻应用若已无豁免，
+     * 排 freezeDelay 后冻结复检，并清掉临时解冻倒计时——否则蓝牙 5 分钟
+     * 临时复冻窗会让状态一直卡「临时解冻中」。推送等待窗由 checker 豁免保护，
+     * 不受影响；剩余临时窗不超过 freezeDelay 的不打扰。
+     */
+    public static void recheckUnfrozenAfterConfigChange(String reason) {
+        long now = android.os.SystemClock.uptimeMillis();
+        long delay = io.github.adkimsm.cirno.threads.FreezerHandler.getFreezeDelayMs();
+        for (AppRecord appRecord : AppService.getAllRecordsSnapshot()) {
+            if (appRecord == null || appRecord.isFrozen()) continue;
+            if (FreezeExemptionChecker.check(appRecord) != null) continue;
+            long until = appRecord.getAppState().getTemporaryFreezeUntil();
+            if (until > now && until - now <= delay) continue;
+            io.github.adkimsm.cirno.threads.FreezerHandler
+                    .sendFreezeMessageIgnoreMessages(appRecord, reason);
+        }
+    }
+
     public static void thawExemptFrozenRecords(String reason) {
         String displayReason = normalizeReason(reason, DEFAULT_THAW_REASON);
         for (AppRecord appRecord : getFrozenRecordsSnapshot()) {
@@ -581,6 +600,7 @@ public class FreezerService {
             case CREDENTIAL -> "通行密钥服务";
             case ACCESSIBILITY -> "无障碍服务";
             case SYSTEM -> "系统应用";
+            case XPOSED -> "Xposed 模块";
             case WAITING_PUSH_RESPONSE -> "等待推送响应";
             case AUDIO -> "播放音频中";
             case LOCATION -> "定位中";

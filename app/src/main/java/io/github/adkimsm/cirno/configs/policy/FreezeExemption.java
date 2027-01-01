@@ -11,6 +11,7 @@ public enum FreezeExemption {
     CREDENTIAL("CREDENTIAL", "通行密钥服务"),
     ACCESSIBILITY("ACCESSIBILITY", "无障碍服务"),
     SYSTEM("SYSTEM", "\uD83D\uDD12 系统应用"),
+    XPOSED("XPOSED", "🧩 Xposed 模块"),
     WAITING_PUSH_RESPONSE("WAITING_PUSH_RESPONSE", "\uD83D\uDCF0 等待推送响应"),
     AUDIO("AUDIO", "\uD83C\uDFB5 播放音频中"),
     LOCATION("LOCATION", "\uD83D\uDCCD 定位中"),

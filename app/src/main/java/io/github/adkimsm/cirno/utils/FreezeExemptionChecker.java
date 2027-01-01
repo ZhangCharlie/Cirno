@@ -67,6 +67,12 @@ public class FreezeExemptionChecker {
             return FreezeExemption.SYSTEM;
         }
 
+        // Xposed 模块自动豁免（与系统默认不冻结同级，用户应用模块也覆盖；
+        // 黑名单只解除系统默认限制，不覆盖此豁免）
+        if (XposedModuleDetector.isXposedModule(appRecord)) {
+            return FreezeExemption.XPOSED;
+        }
+
 
         if (NotificationExemptionHandler.isExempt(pkg, userId)) {
             return FreezeExemption.ONGOING_NOTIFICATION;

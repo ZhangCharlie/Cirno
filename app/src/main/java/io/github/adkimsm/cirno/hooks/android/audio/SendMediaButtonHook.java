@@ -24,6 +24,7 @@ import io.github.adkimsm.cirno.log.Log;
 import io.github.adkimsm.cirno.log.Diagnostics;
 import io.github.adkimsm.cirno.reflect.CakeHooker;
 import io.github.adkimsm.cirno.reflect.CakeReflection;
+import io.github.adkimsm.cirno.services.AppService;
 import io.github.adkimsm.cirno.services.BackgroundStartRuntime;
 import io.github.adkimsm.cirno.services.MediaControlRecovery;
 import io.github.adkimsm.cirno.services.MediaDispatchScope;
@@ -540,12 +541,34 @@ public class SendMediaButtonHook extends MethodHook {
                 event.getRepeatCount(), event.getDownTime(), event.getEventTime());
     }
 
+    /** 媒体按键到达日志：同步回调内立即打（Log 内部异步落盘），只打首次按下防刷屏。 */
+    private static void logMediaKeyArrival(KeyEvent event, String path, String target, int userId) {
+        try {
+            if (event == null || event.getAction() != KeyEvent.ACTION_DOWN
+                    || event.getRepeatCount() > 0) return;
+            var record = target == null ? null : AppService.peek(target, userId);
+            Log.i("媒体按键到达 key=" + KeyEvent.keyCodeToString(event.getKeyCode())
+                    + "(" + event.getKeyCode() + ") action=DOWN path=" + path
+                    + " target=" + target + " userId=" + userId
+                    + " frozen=" + (record != null && record.isFrozen())
+                    + " ts=" + System.currentTimeMillis());
+        } catch (Throwable ignored) { /* 日志失败不影响派发 */ }
+    }
+
     private CakeHooker.ReplacementCallback dispatchCallback() {
         return chain -> {
             MediaDispatchScope scope = null;
             try {
                 List<Object> args = chain.getArgs();
                 KeyEvent event = (KeyEvent) args.get(4);
+                if (!mergedReceiver) try {
+                    // 目标是当前 media button session；无 session 时走 holder 广播兜底，那边打日志
+                    Object session = CakeReflection.getObjectField(chain.getThisObject(), "mMediaButtonSession");
+                    if (session != null)
+                        logMediaKeyArrival(event, "MediaSession",
+                                (String) CakeReflection.getObjectField(session, "mPackageName"),
+                                CakeReflection.getIntField(session, "mUserId"));
+                } catch (Throwable ignored) { /* 日志失败不影响派发证据 */ }
                 // Captured by framework before clearCallingIdentity and carried by its key handler.
                 scope = MediaDispatchScope.dispatch(new MediaDispatchScope.Input(
                         (int) args.get(2), (int) args.get(1), event.getDownTime(),
@@ -585,6 +608,12 @@ public class SendMediaButtonHook extends MethodHook {
                     Object user = CakeReflection.getObjectField(service, "mCurrentFullUserRecord");
                     holder = user == null ? null : CakeReflection.getObjectField(user, "mLastMediaButtonReceiverHolder");
                 }
+                if (holder != null) try {
+                    var component = (ComponentName) CakeReflection.getObjectField(holder, "mComponentName");
+                    logMediaKeyArrival(event, "广播兜底",
+                            component == null ? null : component.getPackageName(),
+                            CakeReflection.getIntField(holder, "mUserId"));
+                } catch (Throwable ignored) { /* 日志失败不影响派发 */ }
                 if (scope != null && scope.hardware() && scope.input().matches(event.getDownTime(), event.getEventTime(),
                         event.getAction(), event.getKeyCode(), event.getRepeatCount(), event.getDeviceId(),
                         BackgroundStartRuntime.currentEpoch(), SystemClock.uptimeMillis()) && scope.claimTarget(holder)) {
