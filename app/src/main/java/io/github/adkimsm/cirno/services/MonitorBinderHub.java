@@ -698,6 +698,17 @@ public final class MonitorBinderHub {
                 return sb.toString();
             }
             FreezeExemption exemption = FreezeExemptionChecker.check(appRecord);
+            if (exemption == FreezeExemption.SYSTEM) {
+                // Stale identity (early/hot-reload record, long-lived process)
+                // can misclassify a user app as system and mask its real
+                // reason (e.g. audio playing). Refresh from PackageManager
+                // and recheck once before reporting SYSTEM.
+                ApplicationInfo freshInfo = ActivityManagerService.getApplicationInfo(packageName, userId);
+                if (freshInfo != null) {
+                    appRecord.refreshIdentity(freshInfo);
+                    exemption = FreezeExemptionChecker.check(appRecord);
+                }
+            }
             String reason;
             if (exemption != null) {
                 reason = exemption.reason;

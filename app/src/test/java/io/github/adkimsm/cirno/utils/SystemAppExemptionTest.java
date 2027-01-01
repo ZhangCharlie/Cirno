@@ -30,6 +30,13 @@ public class SystemAppExemptionTest {
     }
 
     @Test
+    public void isSystemAppTreatsUnknownUidAsNotSystem() {
+        // uid not yet populated on an early/hot-reload record.
+        assertFalse(PKGUtils.isSystemApp(0, 0));
+        assertFalse(PKGUtils.isSystemApp(-1, 0));
+    }
+
+    @Test
     public void isSystemAppTreatsNullInfoAsNotSystem() {
         // Unknown info must not classify a user app as system (display/filter).
         assertFalse(PKGUtils.isSystemApp(null));

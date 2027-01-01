@@ -16,6 +16,7 @@ public class AppRecord {
     private final int userId;
     private volatile int uid;
     private volatile int applicationFlags;
+    private volatile long lastIdentityRefreshMs;
     private final List<ProcessRecord> processRecords = new CopyOnWriteArrayList<>();
     private volatile AppState appState;
     private volatile boolean frozen;
@@ -51,6 +52,15 @@ public class AppRecord {
         if (applicationInfo.uid > 0)
             uid = applicationInfo.uid;
         applicationFlags = applicationInfo.flags;
+        lastIdentityRefreshMs = System.currentTimeMillis();
+    }
+
+    /** Claim a throttled identity re-check; true at most once per interval. */
+    public synchronized boolean claimIdentityRefresh(long nowMs, long intervalMs) {
+        if (nowMs - lastIdentityRefreshMs < intervalMs)
+            return false;
+        lastIdentityRefreshMs = nowMs;
+        return true;
     }
 
     public boolean isSystem() {

@@ -44,6 +44,11 @@ public class AppService {
 
         Map<String, AppRecord> appRecords = APP_RECORD_MAP.computeIfAbsent(userId, k -> new ConcurrentHashMap<>());
 
+        AppRecord existing = appRecords.get(packageName);
+        if (existing != null) {
+            maybeRefreshIdentity(existing, packageName, userId);
+            return existing;
+        }
         return appRecords.computeIfAbsent(packageName, pkg -> {
             ApplicationInfo applicationInfo = ActivityManagerService.getApplicationInfo(pkg, userId);
             if (applicationInfo == null)
@@ -52,6 +57,23 @@ public class AppService {
             record.refreshIdentity(applicationInfo);
             return record;
         });
+    }
+
+    /**
+     * A record classified as system app may hold stale uid/flags from early
+     * creation or hot-reload restore, and long-lived processes (e.g. a music
+     * player) never trigger the ProcessRecord refresh path. Re-check identity
+     * against PackageManager, throttled per record, so misclassification
+     * self-heals instead of sticking forever.
+     */
+    private static void maybeRefreshIdentity(AppRecord record, String packageName, int userId) {
+        if (!record.isSystemApp())
+            return;
+        if (!record.claimIdentityRefresh(System.currentTimeMillis(), 60_000L))
+            return;
+        ApplicationInfo applicationInfo = ActivityManagerService.getApplicationInfo(packageName, userId);
+        if (applicationInfo != null)
+            record.refreshIdentity(applicationInfo);
     }
 
     /** Returns an existing cache entry without querying PackageManager or creating a record. */
