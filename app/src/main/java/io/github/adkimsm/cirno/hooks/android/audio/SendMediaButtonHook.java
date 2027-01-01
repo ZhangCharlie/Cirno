@@ -602,13 +602,38 @@ public class SendMediaButtonHook extends MethodHook {
                 Object holder = chain.getThisObject();
                 if (inlined) {
                     Object service = CakeReflection.getObjectField(holder, "this$0");
+                    // 到达日志必须在下面的校验抛异常之前打：三星 mergedReceiver 时
+                    // 高优先级接收器（如喜马拉雅 WireControlReceiver）非空会抛
+                    // Unverified media receiver selection，此前日志在抛异常之后永远打不出。
+                    try {
+                        var high = (ComponentName) CakeReflection.getObjectField(
+                                service, "mHighPriorityMediaKeyReceiver");
+                        Object session = CakeReflection.getObjectField(holder, "mMediaButtonSession");
+                        int uid = session == null ? 0
+                                : CakeReflection.getIntField(session, "mUserId");
+                        if (high != null) {
+                            logMediaKeyArrival(event, "广播兜底", high.getPackageName(), uid);
+                        } else if (session != null) {
+                            logMediaKeyArrival(event, "MediaSession",
+                                    (String) CakeReflection.getObjectField(session, "mPackageName"), uid);
+                        } else {
+                            Object user = CakeReflection.getObjectField(service, "mCurrentFullUserRecord");
+                            Object last = user == null ? null
+                                    : CakeReflection.getObjectField(user, "mLastMediaButtonReceiverHolder");
+                            var comp = last == null ? null : (ComponentName)
+                                    CakeReflection.getObjectField(last, "mComponentName");
+                            logMediaKeyArrival(event, "广播兜底",
+                                    comp == null ? null : comp.getPackageName(),
+                                    last == null ? 0 : CakeReflection.getIntField(last, "mUserId"));
+                        }
+                    } catch (Throwable ignored) { /* 日志失败不影响派发 */ }
                     if (!Thread.holdsLock(CakeReflection.getObjectField(service, "mLock"))
                             || CakeReflection.getObjectField(service, "mHighPriorityMediaKeyReceiver") != null)
                         throw new IllegalStateException("Unverified media receiver selection");
                     Object user = CakeReflection.getObjectField(service, "mCurrentFullUserRecord");
                     holder = user == null ? null : CakeReflection.getObjectField(user, "mLastMediaButtonReceiverHolder");
                 }
-                if (holder != null) try {
+                if (!inlined && holder != null) try {
                     var component = (ComponentName) CakeReflection.getObjectField(holder, "mComponentName");
                     logMediaKeyArrival(event, "广播兜底",
                             component == null ? null : component.getPackageName(),
