@@ -1,6 +1,7 @@
 @file:OptIn(ExperimentalScrollBarApi::class)
 package io.github.adkimsm.cirno.ui.style.miuix.page
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,6 +16,7 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
@@ -296,12 +298,20 @@ private fun MiuixLogContent(
                         }
                     }
                     // key 按距末尾距离：新日志从顶部插入时已有行 key 不变，滚动位置不跳
-                    itemsIndexed(lines, key = { index, _ -> lines.size - index }) { _, line ->
+                    itemsIndexed(lines, key = { index, _ -> lines.size - index }) { index, line ->
                         Text(
                             text = line,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 2.dp),
+                                .padding(horizontal = 12.dp, vertical = 2.dp)
+                                .background(
+                                    // 底色奇偶按距末尾距离：新日志顶部插入时已有行颜色不翻
+                                    color = if ((lines.size - index) % 2 == 0)
+                                        colorScheme.surfaceContainer
+                                    else colorScheme.secondaryContainer.copy(alpha = 0.45f),
+                                    shape = RoundedCornerShape(8.dp),
+                                )
+                                .padding(horizontal = 8.dp, vertical = 4.dp),
                             fontSize = 13.sp,
                             fontFamily = FontFamily.Monospace,
                             color = when {

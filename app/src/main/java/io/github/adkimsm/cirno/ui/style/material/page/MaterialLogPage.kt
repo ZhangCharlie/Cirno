@@ -9,6 +9,7 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -23,6 +24,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.BugReport
@@ -263,8 +265,9 @@ fun MaterialLogPage(
                 }
             }
             // key 按距末尾距离：新日志从顶部插入时已有行 key 不变，滚动位置不跳
-            itemsIndexed(filteredLines, key = { index, _ -> filteredLines.size - index }) { _, line ->
-                MaterialLogLine(line = line)
+            itemsIndexed(filteredLines, key = { index, _ -> filteredLines.size - index }) { index, line ->
+                // 底色奇偶按距末尾距离：新日志顶部插入时已有行颜色不翻
+                MaterialLogLine(line = line, alternate = (filteredLines.size - index) % 2 == 0)
             }
         }
     }
@@ -281,10 +284,17 @@ private fun materialLogEmptyText(reason: LogEmptyReason?, detail: String?): Stri
 }
 
 @Composable
-private fun MaterialLogLine(line: String) {
+private fun MaterialLogLine(line: String, alternate: Boolean) {
     Text(
         text = line,
-        modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
+        modifier = Modifier.fillMaxWidth()
+            .padding(bottom = 4.dp)
+            .background(
+                color = if (alternate) MaterialTheme.colorScheme.surfaceContainerHigh
+                else MaterialTheme.colorScheme.surfaceContainerLow,
+                shape = RoundedCornerShape(8.dp),
+            )
+            .padding(horizontal = 8.dp, vertical = 4.dp),
         style = MaterialTheme.typography.bodySmall.copy(
             fontFamily = FontFamily.Monospace,
             lineHeight = 18.sp,
