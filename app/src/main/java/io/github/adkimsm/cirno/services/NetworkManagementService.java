@@ -94,7 +94,7 @@ public class NetworkManagementService {
         if (!postUidFrozen(uid, true))
             return false;
         if (CUT_UIDS.add(uid)) {
-            Log.i("冻结断网 " + appRecord.getPackageNameWithUser() + " uid=" + uid);
+            Log.d("冻结断网 " + appRecord.getPackageNameWithUser() + " uid=" + uid);
         }
         return true;
     }
@@ -109,7 +109,7 @@ public class NetworkManagementService {
         int uid = appRecord.getUid();
         if (CUT_UIDS.remove(uid)) {
             postUidFrozen(uid, false);
-            Log.i("恢复网络 " + appRecord.getPackageNameWithUser() + " uid=" + uid);
+            Log.d("恢复网络 " + appRecord.getPackageNameWithUser() + " uid=" + uid);
         }
     }
 
@@ -124,7 +124,7 @@ public class NetworkManagementService {
                 postUidFrozen(uid, false);
             }
             if (!CUT_UIDS.isEmpty()) {
-                Log.i("冻结断网已关闭，恢复全部 " + CUT_UIDS.size() + " 个 uid");
+                Log.d("冻结断网已关闭，恢复全部 " + CUT_UIDS.size() + " 个 uid");
                 CUT_UIDS.clear();
             }
             return;
