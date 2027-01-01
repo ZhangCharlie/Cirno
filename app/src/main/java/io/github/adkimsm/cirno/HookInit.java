@@ -59,7 +59,7 @@ public class HookInit extends XposedModule {
     @Override
     public void onModuleLoaded(@NonNull ModuleLoadedParam param) {
         processName = param.getProcessName();
-        GlobalVars.fileLogEnabled = PROCESS_SYSTEM_SERVER.equals(processName);
+        GlobalVars.fileLogEnabled = PROCESS_SYSTEM_SERVER.equals(processName) || "system".equals(processName);
         int apiVersion = getApiVersion();
         unsupportedXposedApi = apiVersion < MIN_XPOSED_API;
         if (unsupportedXposedApi) {
@@ -157,7 +157,8 @@ public class HookInit extends XposedModule {
     @Override
     public void onHotReloaded(@NonNull HotReloadedParam param) {
         GlobalVars.fileLogEnabled = param.isSystemServer()
-                || PROCESS_SYSTEM_SERVER.equals(param.getProcessName());
+                || PROCESS_SYSTEM_SERVER.equals(param.getProcessName())
+                || "system".equals(param.getProcessName());
         XposedInstance.setModule(this);
         CakeHooker.setXposedModule(this);
 
@@ -218,6 +219,7 @@ public class HookInit extends XposedModule {
     }
 
     private void startSystemUIHooks(ClassLoader classLoader, String packageName) {
+        GlobalVars.fileLogEnabled = false;
         systemUIHooksStarted = true;
         hostClassLoader = GlobalVars.classLoader = classLoader;
         processName = packageName;
@@ -231,6 +233,9 @@ public class HookInit extends XposedModule {
     }
 
     private void startSystemServerHooks(ClassLoader classLoader, boolean rotateLog) {
+        // 文件日志只在 system_server 开：此处是确定入口，不依赖进程名/isSystemServer
+        // 判断（热重载时二者都可能不命中，导致日志被误关、current.log 不落盘）。
+        GlobalVars.fileLogEnabled = true;
         systemServerHooksStarted = true;
         hostClassLoader = GlobalVars.classLoader = classLoader;
         processName = PROCESS_SYSTEM_SERVER;
