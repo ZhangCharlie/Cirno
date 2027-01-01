@@ -11,7 +11,7 @@ public class PKGUtils {
 
     public static boolean isSystemApp(ApplicationInfo applicationInfo) {
         if (applicationInfo == null)
-            return true;
+            return false;
 
         return isSystemApp(applicationInfo.uid, applicationInfo.flags);
     }

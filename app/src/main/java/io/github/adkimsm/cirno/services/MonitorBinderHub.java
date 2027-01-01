@@ -701,6 +701,10 @@ public final class MonitorBinderHub {
             String reason;
             if (exemption != null) {
                 reason = exemption.reason;
+                if (exemption == FreezeExemption.SYSTEM) {
+                    Log.d("系统应用判定 " + packageName + " uid=" + appRecord.getUid()
+                            + " flags=0x" + Integer.toHexString(appRecord.getApplicationFlags()));
+                }
             } else if (frozenCount < processCount) {
                 // 因为什么未冻结就显示什么：checker 之外的延后/临时解冻原因也要如实显示，
                 // 不能一律报等待冻结。以下仅决定显示，不改变冻结决策。

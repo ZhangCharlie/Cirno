@@ -14,8 +14,8 @@ import io.github.adkimsm.cirno.virtuals.ProcessRecord;
 public class AppRecord {
     private final String packageName;
     private final int userId;
-    private final int uid;
-    private final int applicationFlags;
+    private volatile int uid;
+    private volatile int applicationFlags;
     private final List<ProcessRecord> processRecords = new CopyOnWriteArrayList<>();
     private volatile AppState appState;
     private volatile boolean frozen;
@@ -36,6 +36,21 @@ public class AppRecord {
 
     public boolean isSystemApp() {
         return PKGUtils.isSystemApp(uid, applicationFlags);
+    }
+
+    public int getApplicationFlags() {
+        return applicationFlags;
+    }
+
+    /** Refresh identity from a fresh ApplicationInfo: a record created early
+     *  (e.g. during boot/hot-reload rebuild) may hold stale uid/flags and
+     *  would otherwise misclassify the app forever. */
+    public void refreshIdentity(ApplicationInfo applicationInfo) {
+        if (applicationInfo == null || !packageName.equals(applicationInfo.packageName))
+            return;
+        if (applicationInfo.uid > 0)
+            uid = applicationInfo.uid;
+        applicationFlags = applicationInfo.flags;
     }
 
     public boolean isSystem() {

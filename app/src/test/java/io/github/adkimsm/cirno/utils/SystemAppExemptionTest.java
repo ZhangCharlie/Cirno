@@ -30,8 +30,9 @@ public class SystemAppExemptionTest {
     }
 
     @Test
-    public void isSystemAppTreatsNullInfoAsSystem() {
-        assertTrue(PKGUtils.isSystemApp(null));
+    public void isSystemAppTreatsNullInfoAsNotSystem() {
+        // Unknown info must not classify a user app as system (display/filter).
+        assertFalse(PKGUtils.isSystemApp(null));
     }
 
 }

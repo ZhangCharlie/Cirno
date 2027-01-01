@@ -33,7 +33,9 @@ public class AppService {
             return get(packageName, userId);
 
         Map<String, AppRecord> appRecords = APP_RECORD_MAP.computeIfAbsent(userId, k -> new ConcurrentHashMap<>());
-        return appRecords.computeIfAbsent(packageName, pkg -> new AppRecord(applicationInfo));
+        AppRecord record = appRecords.computeIfAbsent(packageName, pkg -> new AppRecord(applicationInfo));
+        record.refreshIdentity(applicationInfo);
+        return record;
     }
 
     public static AppRecord get(String packageName, int userId) {
@@ -46,7 +48,9 @@ public class AppService {
             ApplicationInfo applicationInfo = ActivityManagerService.getApplicationInfo(pkg, userId);
             if (applicationInfo == null)
                 return null;
-            return new AppRecord(applicationInfo);
+            AppRecord record = new AppRecord(applicationInfo);
+            record.refreshIdentity(applicationInfo);
+            return record;
         });
     }
 
