@@ -28,6 +28,9 @@ public class BroadcastSkipHook extends MethodHook {
     private static final String ACTION_FAIR_MEMORY_TRIM = "itgsa.intent.action.TRIM";
     private static final String ACTION_FAIR_MEMORY_KILL = "itgsa.intent.action.KILL";
     private static final long FAIR_MEMORY_UNFREEZE_INTERVAL_MS = 3000L;
+    // 显式广播唤醒只需够投递与拉起 Activity：进前台后前台豁免接管，
+    // 留在后台到期复冻复检，不需要长保护窗（与 binder 临时解冻一致）。
+    private static final long EXPLICIT_WAKE_UNFREEZE_INTERVAL_MS = 3000L;
 
     public BroadcastSkipHook(ClassLoader classLoader) {
         super(classLoader);
@@ -162,7 +165,7 @@ public class BroadcastSkipHook extends MethodHook {
                     catch (Throwable ignored) {}
                     if (isExplicitWake(intent0 == null || intent0.getComponent() == null ? null : intent0.getComponent().getPackageName(), intent0 == null ? null : intent0.getPackage(), pkg, caller)) {
                         FreezerService.temporaryUnfreezeIfNeed(appRecord,
-                                "显式广播唤醒(" + action0 + ")", 30_000L);
+                                "显式广播唤醒(" + action0 + ")", EXPLICIT_WAKE_UNFREEZE_INTERVAL_MS);
                         return;
                     }
                     callback.result = "Skipping deliver [Cirno]: frozen process (manifest)";
