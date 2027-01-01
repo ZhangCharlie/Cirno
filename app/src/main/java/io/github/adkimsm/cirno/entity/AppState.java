@@ -121,8 +121,8 @@ public class AppState {
     public synchronized boolean removeActivity(IBinder activity) {
         if (activity == null)
             return false;
-        if (activities != null) activities.remove(activity);
-        if (pausedActivities != null) pausedActivities.remove(activity);
+        if (activities != null) { activities.remove(activity); if (activities.isEmpty()) activities = null; }
+        if (pausedActivities != null) { pausedActivities.remove(activity); if (pausedActivities.isEmpty()) pausedActivities = null; }
         return updateVisibleLocked();
     }
 

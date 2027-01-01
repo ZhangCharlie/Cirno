@@ -28,7 +28,7 @@ public class FreezeExemptionChecker {
         int userId = appRecord.getUserId();
         if (AppConfigs.isWhiteApp(pkg, userId))
             return true;
-        boolean systemApp = PKGUtils.isSystemApp(appRecord.getApplicationInfo());
+        boolean systemApp = appRecord.isSystemApp();
         if (systemApp && !AppConfigs.isBlackApp(pkg, userId))
             return true;
         return XposedModuleDetector.isXposedModule(appRecord);
@@ -78,7 +78,7 @@ public class FreezeExemptionChecker {
             return FreezeExemption.CREDENTIAL;
         }
 
-        boolean systemApp = PKGUtils.isSystemApp(appRecord.getApplicationInfo());
+        boolean systemApp = appRecord.isSystemApp();
         boolean blacklistedSystemApp = systemApp && AppConfigs.isBlackApp(pkg, userId);
 
         if (systemApp && !blacklistedSystemApp) {

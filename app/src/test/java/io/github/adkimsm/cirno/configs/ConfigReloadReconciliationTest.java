@@ -28,7 +28,7 @@ public class ConfigReloadReconciliationTest {
         GlobalSettings newGlobal = new GlobalSettings();
         newGlobal.logLevel = GlobalSettings.LOG_LEVEL_DEBUG;
         newGlobal.freezeDelay = 12;
-        newGlobal.wakeFreezeDelay = 45;
+        newGlobal.pushWakeFreezeDelay = 45;
         newGlobal.networkSpeedThreshold = 204800;
 
         ApplicationSettings oldApps = new ApplicationSettings();

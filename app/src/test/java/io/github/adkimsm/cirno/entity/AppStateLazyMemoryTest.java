@@ -53,10 +53,10 @@ public class AppStateLazyMemoryTest {
         AppState state = new AppState();
         IBinder token = new StubBinder();
 
-        assertTrue(state.addActivity(null));
+        assertTrue(state.addActivity(token));
         assertNotNull(fieldValue(state, "activities"));
         assertTrue(state.isVisible());
-        assertTrue(state.removeActivity(null));
+        assertTrue(state.removeActivity(token));
         assertNull(fieldValue(state, "activities"));
         assertFalse(state.isVisible());
 

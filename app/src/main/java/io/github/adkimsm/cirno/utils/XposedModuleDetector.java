@@ -24,7 +24,10 @@ public final class XposedModuleDetector {
 
     public static boolean isXposedModule(AppRecord record) {
         if (record == null) return false;
-        ApplicationInfo info = record.getApplicationInfo();
+        String prefix = record.getPackageName() + "#" + record.getUserId() + "#";
+        for (var e : CACHE.entrySet())
+            if (e.getKey().startsWith(prefix)) return e.getValue();
+        ApplicationInfo info = fetchInfo(record);
         String sourceDir = info == null ? null : info.sourceDir;
         String key = record.getPackageName() + "#" + record.getUserId() + "#" + sourceDir;
         return CACHE.computeIfAbsent(key, k -> detect(record, info, sourceDir));
@@ -49,6 +52,15 @@ public final class XposedModuleDetector {
     }
 
     private static boolean hasMetaData(AppRecord record) {
+        String prefix = record.getPackageName() + "#" + record.getUserId() + "#";
+        for (var e : CACHE.entrySet())
+            if (e.getKey().startsWith(prefix)) return e.getValue();
+        ApplicationInfo info = fetchInfo(record);
+        return info != null && info.metaData != null
+                && info.metaData.containsKey("xposedmodule");
+    }
+
+    private static ApplicationInfo fetchInfo(AppRecord record) {
         try {
             Class<?> globals = CakeReflection.findClass("android.app.AppGlobals", null);
             Object service = CakeReflection.callStaticMethod(globals, "getPackageManager");
@@ -62,10 +74,9 @@ public final class XposedModuleDetector {
                     : CakeReflection.callMethod(service, "getApplicationInfo",
                             new Class<?>[]{String.class, long.class, int.class},
                             record.getPackageName(), (long) flags, record.getUserId()));
-            return info != null && info.metaData != null
-                    && info.metaData.containsKey("xposedmodule");
+            return info;
         } catch (Throwable ignored) {
-            return false;
+            return null;
         }
     }
 }

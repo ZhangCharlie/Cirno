@@ -39,7 +39,7 @@ public class AppRecord {
     }
 
     public boolean isSystem() {
-        return packageName == null || equals(InputMethodData.getCurrentInputMethodApp()) || AutofillData.hasActiveSession(this) || CredentialData.hasActiveSession(this) || PKGUtils.isSystemApp(applicationInfo);
+        return packageName == null || equals(InputMethodData.getCurrentInputMethodApp()) || AutofillData.hasActiveSession(this) || CredentialData.hasActiveSession(this) || isSystemApp();
     }
 
     public String getPackageName() {
