@@ -307,11 +307,11 @@ public class FreezerService {
         }
         if ((newlyFrozenCount > 0 || killedCount > 0) && shouldLogApp(appRecord)) {
             if (newlyFrozenCount > 0 && killedCount > 0) {
-                Log.d("冻结 " + appRecord.getPackageNameWithUser()
+                Log.i("冻结 " + appRecord.getPackageNameWithUser()
                         + " (" + freezeReason + ", 冻结" + newlyFrozenCount
                         + "个进程, 杀死" + killedCount + "个进程)");
             } else if (newlyFrozenCount > 0) {
-                Log.d("冻结 " + appRecord.getPackageNameWithUser()
+                Log.i("冻结 " + appRecord.getPackageNameWithUser()
                         + " (" + freezeReason + ", " + newlyFrozenCount + "个进程)");
             } else {
                 Log.d("杀死进程 " + appRecord.getPackageNameWithUser()
