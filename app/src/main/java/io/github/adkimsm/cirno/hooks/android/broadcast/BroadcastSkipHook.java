@@ -163,10 +163,14 @@ public class BroadcastSkipHook extends MethodHook {
                     String caller = null;
                     try { caller = (String) CakeReflection.getObjectField(record, "callerPackage"); }
                     catch (Throwable ignored) {}
+                    String component = intent0 == null || intent0.getComponent() == null ? null : intent0.getComponent().flattenToShortString();
                     if (isExplicitWake(intent0 == null || intent0.getComponent() == null ? null : intent0.getComponent().getPackageName(), intent0 == null ? null : intent0.getPackage(), pkg, caller)) {
                         FreezerService.temporaryUnfreezeIfNeed(appRecord,
-                                "显式广播唤醒(" + action0 + ")", EXPLICIT_WAKE_UNFREEZE_INTERVAL_MS);
+                                "显式广播唤醒(action=" + action0 + " sender=" + caller + " component=" + component + ")", EXPLICIT_WAKE_UNFREEZE_INTERVAL_MS);
                         return;
+                    }
+                    if (component != null) {
+                        Log.d("跳过显式广播 " + pkg + " action=" + action0 + " sender=" + caller + " component=" + component);
                     }
                     callback.result = "Skipping deliver [Cirno]: frozen process (manifest)";
                     return;
@@ -231,12 +235,16 @@ public class BroadcastSkipHook extends MethodHook {
     }
 
 
+    // 只有通知点击类才解冻：发送方必须是 SystemUI/android。
+    // 应用自发显式广播（如微信 AlarmReceiver 周期闹钟，action=null，
+    // 约 15 分钟一次）不解冻，跳过投递防 UNDELIVERED_BROADCAST 杀进程。
     public static boolean isExplicitWake(String componentPackage, String intentPackage,
                                          String pkg, String callerPackage) {
         if (pkg == null) return false;
+        if (!"com.android.systemui".equals(callerPackage) && !"android".equals(callerPackage))
+            return false;
         if (componentPackage != null) return pkg.equals(componentPackage);
-        return pkg.equals(intentPackage)
-                && ("com.android.systemui".equals(callerPackage) || "android".equals(callerPackage));
+        return pkg.equals(intentPackage);
     }
 
     private static boolean isPushBroadcast(String action) {

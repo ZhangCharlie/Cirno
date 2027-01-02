@@ -17,6 +17,12 @@ public class BroadcastExplicitWakeTest {
     @Test public void implicitWidgetUpdateDoesNotWake() {
         assertFalse(BroadcastSkipHook.isExplicitWake(null, "com.xingin.xhs", "com.xingin.xhs", "com.xingin.xhs"));
     }
+    @Test public void selfAlarmExplicitDoesNotWake() {
+        assertFalse(BroadcastSkipHook.isExplicitWake("com.tencent.mm", null, "com.tencent.mm", "com.tencent.mm"));
+    }
+    @Test public void otherAppExplicitDoesNotWake() {
+        assertFalse(BroadcastSkipHook.isExplicitWake("com.tencent.mm", null, "com.tencent.mm", "com.other"));
+    }
     @Test public void systemUiPackageTargetedWakes() {
         assertTrue(BroadcastSkipHook.isExplicitWake(null, "com.tencent.mm", "com.tencent.mm", "com.android.systemui"));
     }
