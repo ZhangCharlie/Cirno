@@ -108,6 +108,8 @@ public final class MonitorBinderHub {
         long lastCpuTime;
         long lastTotalTime;
         float cachedCpuUsage;
+        /** Process start in elapsedRealtime ms; -1 unknown, Long.MIN_VALUE unread. */
+        long startElapsedMs = Long.MIN_VALUE;
 
         SystemProcessInfo(int pid, int uid, String processName, boolean systemApp) {
             this.pid = pid;
@@ -372,7 +374,7 @@ public final class MonitorBinderHub {
 
         String reason = resolveUnmanagedReason(packageName, userId, systemApp);
         String cpuString = String.format(java.util.Locale.ROOT, "%.2f", cpuUsage);
-        return "NOT_FROZEN[" + reason + "],PROCESS_COUNT[" + processCount + "],FROZEN_COUNT[0],RSS[" + rss + "],CPU[" + cpuString + "]";
+        return "NOT_FROZEN[" + reason + "],PROCESS_COUNT[" + processCount + "],FROZEN_COUNT[0],RSS[" + rss + "],CPU[" + cpuString + "],UPTIME[" + mainProcessUptimeMs(packageName, processes) + "]";
     }
 
     private static String resolveUnmanagedReason(String packageName, int userId, boolean systemApp) {
@@ -411,6 +413,57 @@ public final class MonitorBinderHub {
         } catch (Throwable ignored) {
         }
         return -1;
+    }
+
+    private static final long CLK_TCK = readClkTck();
+
+    private static long readClkTck() {
+        try {
+            long tck = android.system.Os.sysconf(android.system.OsConstants._SC_CLK_TCK);
+            if (tck > 0) return tck;
+        } catch (Throwable ignored) {
+        }
+        return 100L;
+    }
+
+    /** /proc/<pid>/stat field 22 (starttime, ticks since boot) -> elapsedRealtime ms. */
+    private static long readProcessStartElapsedMs(int pid) {
+        if (pid <= 0) return -1L;
+        try (BufferedReader reader = new BufferedReader(new FileReader("/proc/" + pid + "/stat"))) {
+            String line = reader.readLine();
+            if (line == null) return -1L;
+            int rp = line.lastIndexOf(')');
+            if (rp < 0 || rp + 3 >= line.length()) return -1L;
+            String[] tail = line.substring(rp + 2).split("\\s+");
+            // tail[0] is field 3 (state); starttime is field 22 -> tail[19].
+            if (tail.length < 20) return -1L;
+            long startTicks = Long.parseLong(tail[19]);
+            return startTicks * 1000L / CLK_TCK;
+        } catch (Throwable ignored) {
+        }
+        return -1L;
+    }
+
+    /**
+     * Runtime of the app's main process (processName == packageName);
+     * when the main process is not running, the earliest-started process.
+     * Returns ms since start, or -1 when unknown.
+     */
+    private static long mainProcessUptimeMs(String packageName, List<SystemProcessInfo> processes) {
+        long now = SystemClock.elapsedRealtime();
+        long mainStart = -1L;
+        long earliestStart = -1L;
+        for (SystemProcessInfo proc : processes) {
+            if (proc.startElapsedMs == Long.MIN_VALUE) {
+                proc.startElapsedMs = readProcessStartElapsedMs(proc.pid);
+            }
+            long start = proc.startElapsedMs;
+            if (start < 0) continue;
+            if (earliestStart < 0 || start < earliestStart) earliestStart = start;
+            if (packageName.equals(proc.processName)) mainStart = start;
+        }
+        long chosen = mainStart >= 0 ? mainStart : earliestStart;
+        return chosen < 0 ? -1L : Math.max(0L, now - chosen);
     }
 
     private static long readTotalCpuTime() {
@@ -695,6 +748,7 @@ public final class MonitorBinderHub {
                 sb.append("V2(").append(frozenCount).append("/").append(processCount).append(")");
                 sb.append(",RSS[").append(rss).append("]");
                 sb.append(",CPU[").append(cpuString).append("]");
+                sb.append(",UPTIME[").append(mainProcessUptimeMs(packageName, liveProcesses)).append("]");
                 return sb.toString();
             }
             FreezeExemption exemption = FreezeExemptionChecker.check(appRecord);
@@ -723,7 +777,7 @@ public final class MonitorBinderHub {
             } else {
                 reason = REASON_UNKNOWN;
             }
-            return "NOT_FROZEN[" + reason + "],PROCESS_COUNT[" + processCount + "],FROZEN_COUNT[" + frozenCount + "],RSS[" + rss + "],CPU[" + cpuString + "]";
+            return "NOT_FROZEN[" + reason + "],PROCESS_COUNT[" + processCount + "],FROZEN_COUNT[" + frozenCount + "],RSS[" + rss + "],CPU[" + cpuString + "],UPTIME[" + mainProcessUptimeMs(packageName, liveProcesses) + "]";
         }
 
         @Override

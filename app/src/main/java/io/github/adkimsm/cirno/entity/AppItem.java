@@ -26,6 +26,8 @@ public class AppItem {
     public String frozenType;
     public String notFrozenReason;
     public long rss;
+    /** Main-process runtime since start, ms; -1 when unknown. */
+    public long uptimeMs = -1L;
     public float cpuUsage;
     public int applicationProcessCount;
     public int frozenProcessCount;

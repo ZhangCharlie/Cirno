@@ -64,6 +64,7 @@ import io.github.adkimsm.cirno.R
 import io.github.adkimsm.cirno.entity.AppItem
 import io.github.adkimsm.cirno.ui.core.feature.FROZEN_TYPE_SYSTEM_NOT_FLAGGED
 import io.github.adkimsm.cirno.ui.core.feature.formatMonitorMemoryKb
+import io.github.adkimsm.cirno.ui.core.feature.formatMonitorUptime
 import io.github.adkimsm.cirno.ui.core.feature.handleMonitorItemClick
 import io.github.adkimsm.cirno.ui.core.feature.rememberMonitorScreenState
 import io.github.adkimsm.cirno.ui.core.feature.sortMonitorApps
@@ -249,6 +250,9 @@ private fun MaterialMonitorListItem(
             ) {
                 append(frozenWrongText)
             }
+        }
+        if (app.uptimeMs >= 0) {
+            append(" ● 运行${formatMonitorUptime(app.uptimeMs)}")
         }
     }
 

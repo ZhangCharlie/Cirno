@@ -26,6 +26,7 @@ import io.github.adkimsm.cirno.R
 import io.github.adkimsm.cirno.entity.AppItem
 import io.github.adkimsm.cirno.ui.core.feature.FROZEN_TYPE_SYSTEM_NOT_FLAGGED
 import io.github.adkimsm.cirno.ui.core.feature.formatMonitorMemoryKb
+import io.github.adkimsm.cirno.ui.core.feature.formatMonitorUptime
 import io.github.adkimsm.cirno.ui.core.feature.handleMonitorItemClick
 import io.github.adkimsm.cirno.ui.core.utils.AppContext
 import io.github.adkimsm.cirno.ui.core.utils.rememberAppListIcon
@@ -66,6 +67,11 @@ fun FrozenAppItemCompose(
             append(" ")
             withStyle(SpanStyle(color = Color(0xFFD13636))) {
                 append(stringResource(R.string.frozen_wrong))
+            }
+        }
+        if (app.uptimeMs >= 0) {
+            withStyle(SpanStyle(color = subtitleColor)) {
+                append(" ● 运行" + formatMonitorUptime(app.uptimeMs))
             }
         }
     }

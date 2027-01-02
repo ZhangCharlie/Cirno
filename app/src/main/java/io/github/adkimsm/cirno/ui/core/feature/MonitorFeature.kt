@@ -111,6 +111,22 @@ fun sortMonitorApps(apps: List<AppItem>, ascending: Boolean): List<AppItem> {
     )
 }
 
+/** 主进程运行时间：<1分 显示秒，<1小时 显示分，<1天 显示时分，>=1天 显示天时。 */
+fun formatMonitorUptime(uptimeMs: Long): String {
+    if (uptimeMs < 0) return ""
+    val totalSeconds = uptimeMs / 1000
+    val days = totalSeconds / 86400
+    val hours = (totalSeconds % 86400) / 3600
+    val minutes = (totalSeconds % 3600) / 60
+    val seconds = totalSeconds % 60
+    return when {
+        days > 0 -> "${days}天${hours}小时"
+        hours > 0 -> "${hours}小时${minutes}分"
+        minutes > 0 -> "${minutes}分"
+        else -> "${seconds}秒"
+    }
+}
+
 fun formatMonitorMemoryKb(memKb: Long): String {
     val bigDecimal = BigDecimal(memKb)
     if (memKb < 1000) return "${memKb}KB"

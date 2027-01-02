@@ -356,6 +356,7 @@ public class PackageUtils {
             item.isFrozen = snapshot.isFrozen;
             item.frozenType = item.isFrozen ? "V2" : null;
             item.rss = snapshot.rss;
+            item.uptimeMs = snapshot.uptimeMs;
             item.cpuUsage = snapshot.cpuUsage;
             item.notFrozenReason = item.isFrozen ? null : snapshot.reason;
             item.processConfig = !AppConfigs.getExcludedProcesses(runningApp.packageName, runningApp.userId).isEmpty()
@@ -456,6 +457,7 @@ public class PackageUtils {
             return snapshot;
         }
         snapshot.rss = parseIntBetween(value, "RSS[", "]", 0);
+        snapshot.uptimeMs = parseLongBetween(value, "UPTIME[", "]", -1L);
         snapshot.cpuUsage = parseFloatBetween(value, "CPU[", "]", 0f);
         if (value.startsWith("V2(")) {
             int slash = value.indexOf('/');
@@ -503,6 +505,18 @@ public class PackageUtils {
         return fallback;
     }
 
+    private static long parseLongBetween(String source, String start, String end, long fallback) {
+        String v = parseStringBetween(source, start, end, null);
+        if (v == null) {
+            return fallback;
+        }
+        try {
+            return Long.parseLong(v.trim());
+        } catch (NumberFormatException ignored) {
+        }
+        return fallback;
+    }
+
     private static float parseFloatBetween(String source, String start, String end, float fallback) {
         String v = parseStringBetween(source, start, end, null);
         if (v == null) {
@@ -532,5 +546,6 @@ public class PackageUtils {
         private int frozenCount;
         private long rss;
         private float cpuUsage;
+        private long uptimeMs = -1L;
     }
 }

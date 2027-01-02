@@ -31,6 +31,15 @@ class MonitorFeatureTest {
     }
 
     @Test
+    fun formatsUptime() {
+        assertEquals("", formatMonitorUptime(-1))
+        assertEquals("45秒", formatMonitorUptime(45_000))
+        assertEquals("15分", formatMonitorUptime(15 * 60_000L))
+        assertEquals("2小时15分", formatMonitorUptime((2 * 3600 + 15 * 60) * 1000L))
+        assertEquals("3天2小时", formatMonitorUptime((3 * 86400 + 2 * 3600 + 30 * 60) * 1000L))
+    }
+
+    @Test
     fun sortsUserFrozenFirstThenUserRunningThenSystem() {
         val sysFrozen = app("SysA", "com.sys.a", system = true, frozen = true)
         val userRun = app("UserRun", "com.user.run", system = false, frozen = false)
